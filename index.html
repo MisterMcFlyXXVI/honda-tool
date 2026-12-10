@@ -278,7 +278,8 @@ var DEF_SET={
   prot:{care:1800,gap:900,tire:750},
   recon:{},
   zip:"21704",radius:25,
-  storeUrl:"",
+  storeNew:"https://www.ourismanhondaoffrederick.com/new-inventory/index.htm?model={model}",
+  storeUsed:"https://www.ourismanhondaoffrederick.com/used-inventory/index.htm?model={model}",
   links:[]
 };
 RECON.forEach(function(r){DEF_SET.recon[r.id]=r.opts.map(function(o){return o[1]})});
@@ -502,8 +503,8 @@ function urls(){
   var at="https://www.autotrader.com/cars-for-sale/"+(nw?"new-cars":"used-cars")+"/honda/"+slug(base,"-")
     +"/frederick-md?zip="+zip+"&searchRadius="+rad+(hy?"&fuelTypeGroup=HYB":"");
   var q=encodeURIComponent("Ourisman Honda of Frederick "+(nw?"new ":"used ")+"Honda "+m+" inventory");
-  var store=S.storeUrl?S.storeUrl.replace(/\{model\}/g,encodeURIComponent(m)).replace(/\{cond\}/g,nw?"new":"used")
-    :"https://www.google.com/search?q="+q;
+  var tpl=nw?S.storeNew:S.storeUsed;
+  var store=tpl?tpl.replace(/\{model\}/g,encodeURIComponent(m)):"https://www.google.com/search?q="+q;
   return {store:store,cars:cars,at:at,
     offers:"https://automobiles.honda.com/tools/current-offers",
     kbb:"https://www.kbb.com/instant-cash-offer/",
@@ -515,7 +516,7 @@ function renderMarket(){
   var u=urls(),m=D.ui.model,c=D.ui.cond==="new"?"New":"Used";
   function L(t,s,h){return '<a class="lnk" target="_blank" rel="noopener" href="'+esc(h)+'"><span>'+t+'<small>'+s+'</small></span><b>↗</b></a>'}
   $("#launchers").innerHTML=
-    L("Ourisman Honda of Frederick","Live "+c+" "+m+" inventory"+(S.storeUrl?"":" (search — paste exact URL in Settings)"),u.store)
+    L("Ourisman Honda of Frederick","Live "+c+" "+m+" inventory"+"",u.store)
    +L("Honda Current Offers & HFS APR Specials","automobiles.honda.com offers",u.offers)
    +L("Cars.com · "+S.radius+" mi of "+S.zip,c+" "+m+" live market",u.cars)
    +L("AutoTrader · "+S.radius+" mi of "+S.zip,c+" "+m+" live market",u.at)
@@ -560,14 +561,16 @@ function openSettings(){
    +RECON.map(function(r){return r.opts.map(function(o,i){return i===0&&r.id!=="carfax"?"":f(r.name.replace(/ \(.*\)/,"")+" – "+o[0],"recon."+r.id+"."+i)}).join("")}).join("")+'</div>'
    +'<h4>Market Search</h4><div class="grid2"><div><label class="f">ZIP</label><input class="in" inputmode="numeric" data-s="zip"></div>'
    +'<div><label class="f">Radius (mi)</label><input class="in" inputmode="numeric" data-s="radius"></div></div>'
-   +'<label class="f" style="margin-top:10px">Our store inventory URL (optional)</label>'
-   +'<input class="in" data-s="storeUrl" inputmode="url" autocapitalize="off" autocorrect="off" placeholder="https://…?model={model}">'
-   +'<div class="note">Paste the exact new/used inventory URL from our site. {model} and {cond} get swapped in. Blank = web search.</div>'
+   +'<label class="f" style="margin-top:10px">Store NEW inventory URL</label>'
+   +'<input class="in" data-s="storeNew" inputmode="url" autocapitalize="off" autocorrect="off">'
+   +'<label class="f" style="margin-top:10px">Store USED inventory URL</label>'
+   +'<input class="in" data-s="storeUsed" inputmode="url" autocapitalize="off" autocorrect="off">'
+   +'<div class="note">{model} is replaced with the selected model. Remove "?model={model}" if the filter does not work. Blank = web search.</div>'
    +'<button class="btn alt" id="resetSet">Restore Default Settings</button>'
    +'<button class="btn" id="closeSet">Done</button>';
   $("#sheet").innerHTML=h;
   $$("#sheet [data-s]").forEach(function(el){
-    var p=el.dataset.s,isTxt=(p==="zip"||p==="storeUrl"||p==="radius");
+    var p=el.dataset.s,isTxt=(p==="zip"||p==="storeNew"||p==="storeUsed"||p==="radius");
     el.value=getp(S,p);
     el.oninput=function(){setp(S,p,isTxt?el.value.trim():num(el.value));persist();refreshInputs();render()};
   });
