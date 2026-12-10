@@ -110,6 +110,17 @@ table.mx{width:100%;border-collapse:separate;border-spacing:4px;table-layout:fix
 .toast{position:fixed;left:50%;bottom:calc(var(--sab) + 80px);transform:translateX(-50%);background:#0b1222;border:1px solid var(--cyan);
   padding:10px 16px;border-radius:999px;font-weight:600;z-index:99;opacity:0;pointer-events:none;transition:opacity .2s}
 .toast.on{opacity:1}
+.inv{display:flex;gap:10px;background:#0F172A;border:1px solid var(--line);border-radius:12px;padding:8px;margin-top:8px}
+.inv img{width:96px;height:72px;object-fit:cover;border-radius:8px;background:var(--card2);flex:none}
+.inv .b{flex:1;min-width:0}.inv .b b{display:block;font-size:15px}
+.inv .b small{display:block;color:var(--mut);font-size:12px;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.inv .pr{font-size:18px;font-weight:800;color:var(--cyan);margin-top:3px}
+.inv .acts{display:flex;gap:6px;margin-top:6px}
+.inv .acts a,.inv .acts button{flex:1;text-align:center;text-decoration:none;font-size:13px;font-weight:700;border-radius:9px;padding:8px 4px;
+  border:1px solid var(--line);background:var(--card2);color:var(--txt)}
+.inv .acts button{background:var(--blue);border-color:var(--cyan)}
+.tag{display:inline-block;font-size:10px;font-weight:700;border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:middle}
+.tag.g{background:rgba(16,185,129,.18);color:var(--green)}.tag.a{background:rgba(251,191,36,.18);color:var(--amber)}
 .cap{font-size:11px;color:var(--mut);text-align:center;margin:6px 0 0}
 </style>
 </head>
@@ -219,6 +230,29 @@ table.mx{width:100%;border-collapse:separate;border-spacing:4px;table-layout:fix
     <label class="f" style="margin-top:12px">Condition</label>
     <div class="seg" id="condSeg"><button data-v="new" class="on">New</button><button data-v="used">Used</button></div>
   </div>
+  <div class="card" id="invCard">
+    <h2>Our Live Inventory</h2>
+    <label class="f">Trim</label>
+    <div class="pills" id="trimPills" style="margin-top:0"></div>
+    <div class="grid2" style="margin-top:10px">
+      <div><label class="f">Year from</label><select class="in" id="yMin"></select></div>
+      <div><label class="f">Year to</label><select class="in" id="yMax"></select></div>
+    </div>
+    <div class="grid2" style="margin-top:10px">
+      <div><label class="f">Min price</label><div class="pre"><input class="in" inputmode="numeric" id="pMin" placeholder="0"></div></div>
+      <div><label class="f">Max price</label><div class="pre"><input class="in" inputmode="numeric" id="pMax" placeholder="any"></div></div>
+    </div>
+    <label class="f" style="margin-top:10px">Drivetrain</label>
+    <div class="seg" id="driveSeg"><button data-v="">Any</button><button data-v="AWD">AWD</button><button data-v="FWD">FWD</button></div>
+    <div class="grid2" style="margin-top:10px">
+      <div><label class="f">Sort</label><select class="in" id="invSort"><option value="">Store default</option><option value="internetPrice asc">Price: low to high</option><option value="internetPrice desc">Price: high to low</option></select></div>
+      <div><label class="f">Availability</label><button class="chip" id="lotChip" style="padding:11px 12px"><span>On the lot only</span></button></div>
+    </div>
+    <button class="btn" id="invGo">Search Our Inventory</button>
+    <div class="note" id="invMeta">Pick a model above, then search. Price filters use the store's all-in price. Cards show the price before the processing fee, and "Use in Payments" sends that price over.</div>
+    <div id="invList"></div>
+    <button class="btn alt" id="invMore" style="display:none">Load more</button>
+  </div>
   <div class="card"><h2>Live Launchers</h2><div id="launchers"></div>
     <div class="note">Opens live pages in Safari. No data is scraped or stored.</div></div>
   <div class="card">
@@ -287,7 +321,7 @@ var DEF_DEAL={price:"",tradeAllow:"",payoff:"",down:"",state:"MD",sel:{r:0,c:1},
   prot:{care:false,gap:false,tire:false},customRate:6.99,
   comp:{price:"",state:"VA",freight:true,doc:DEF_SET.compDoc.VA,tags:DEF_SET.compTags,addons:0},
   trade:{book:"",picks:{}},
-  ui:{model:"CR-V",cond:"new"}};
+  ui:{model:"CR-V",cond:"new",trim:"",yMin:"",yMax:"",pMin:"",pMax:"",drive:"",lot:false,sort:""}};
 var S=merge(DEF_SET,load(KS)), D=merge(DEF_DEAL,load(KD));
 function persist(){save(KS,S);save(KD,D)}
 
@@ -531,9 +565,10 @@ function renderMarket(){
 function buildMarket(){
   MODELS.forEach(function(m){
     var b=document.createElement("button");b.className="pill";b.dataset.m=m;b.textContent=m;
-    b.onclick=function(){D.ui.model=m;persist();render()};$("#modelPills").appendChild(b);
+    b.onclick=function(){D.ui.model=m;D.ui.trim="";persist();render();renderInvCtl();invSearch(false)};$("#modelPills").appendChild(b);
   });
-  $$("#condSeg button").forEach(function(b){b.onclick=function(){D.ui.cond=b.dataset.v;persist();render()}});
+  $$("#condSeg button").forEach(function(b){b.onclick=function(){D.ui.cond=b.dataset.v;D.ui.trim="";persist();render();renderInvCtl();invSearch(false)}});
+  buildInv();
   $("#clAdd").onclick=function(){
     var n=$("#clName").value.trim(),u=$("#clUrl").value.trim();
     if(!u){toast("Paste a URL first");return}
@@ -541,6 +576,70 @@ function buildMarket(){
     S.links.push({name:n||u.replace(/^https?:\/\/(www\.)?/,"").slice(0,40),url:u});
     $("#clName").value="";$("#clUrl").value="";persist();render();toast("Link saved");
   };
+}
+
+/* ---------- Live store inventory (via api/inventory) ---------- */
+var inv={items:[],total:0,trims:[],trimKey:"",req:0};
+function buildInv(){
+  var yrs='<option value="">Any</option>';for(var y=2027;y>=2012;y--)yrs+='<option>'+y+'</option>';
+  ["yMin","yMax"].forEach(function(id){var el=$("#"+id);el.innerHTML=yrs;el.value=D.ui[id];el.onchange=function(){D.ui[id]=el.value;persist()}});
+  ["pMin","pMax"].forEach(function(id){var el=$("#"+id);el.value=D.ui[id];el.oninput=function(){D.ui[id]=el.value.replace(/[^0-9]/g,"");persist()}});
+  $$("#driveSeg button").forEach(function(b){b.onclick=function(){D.ui.drive=b.dataset.v;persist();renderInvCtl()}});
+  $("#invSort").value=D.ui.sort;$("#invSort").onchange=function(){D.ui.sort=this.value;persist()};
+  $("#lotChip").onclick=function(){D.ui.lot=!D.ui.lot;persist();renderInvCtl()};
+  $("#invGo").onclick=function(){invSearch(false)};
+  $("#invMore").onclick=function(){invSearch(true)};
+  renderInvCtl();
+}
+function renderInvCtl(){
+  $$("#driveSeg button").forEach(function(b){b.classList.toggle("on",b.dataset.v===D.ui.drive)});
+  $("#lotChip").classList.toggle("on",!!D.ui.lot);
+  var key=D.ui.cond+"|"+D.ui.model,tp=$("#trimPills");tp.innerHTML="";
+  var list=inv.trimKey===key?inv.trims:[];
+  [{v:"",n:null}].concat(list).forEach(function(t){
+    var b=document.createElement("button");b.className="pill"+((D.ui.trim||"")===t.v?" on":"");
+    b.textContent=t.v?t.v+" ("+t.n+")":"All trims";
+    b.onclick=function(){D.ui.trim=t.v;persist();renderInvCtl();invSearch(false)};tp.appendChild(b);
+  });
+}
+function invSearch(append){
+  var u=D.ui,q=new URLSearchParams({cond:u.cond,model:u.model});
+  if(u.trim)q.set("trim",u.trim);if(u.yMin)q.set("yMin",u.yMin);if(u.yMax)q.set("yMax",u.yMax);
+  if(u.pMin)q.set("pMin",u.pMin);if(u.pMax)q.set("pMax",u.pMax);if(u.drive)q.set("drive",u.drive);
+  if(u.lot)q.set("lot","1");if(u.sort)q.set("sort",u.sort);
+  if(append)q.set("start",inv.items.length);
+  var my=++inv.req,meta=$("#invMeta");meta.textContent="Searching…";
+  fetch("api/inventory?"+q.toString()).then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error||("HTTP "+r.status));return j})})
+  .then(function(j){
+    if(my!==inv.req)return;
+    inv.items=append?inv.items.concat(j.items):j.items;inv.total=j.total;
+    if(!u.trim){inv.trims=j.facets.trims;inv.trimKey=u.cond+"|"+u.model}
+    renderInvCtl();renderInvList();
+  }).catch(function(e){
+    if(my!==inv.req)return;
+    inv.items=[];renderInvList(true);
+    meta.textContent="Live search unavailable ("+e.message+"). It needs the online version of this app and a connection. Use the launcher buttons below instead.";
+  });
+}
+function renderInvList(failed){
+  var L=$("#invList"),meta=$("#invMeta"),u=D.ui;
+  if(!failed)meta.textContent=inv.total+" "+u.cond+" "+u.model+(u.trim?" "+u.trim:"")+" at Ourisman Frederick"+(inv.total>inv.items.length?" · showing "+inv.items.length:"");
+  L.innerHTML=inv.items.map(function(v,i){
+    var safe=/^https:\/\/www\.ourismanhondaoffrederick\.com\//.test(v.link)?v.link:"";
+    var img=/^https:\/\/pictures\.dealer\.com\//.test(v.img)?'<img loading="lazy" alt="" src="'+esc(v.img)+'">':'<img alt="">';
+    return '<div class="inv">'+img+'<div class="b"><b>'+esc(v.year)+' '+esc(v.model)+' '+esc(v.trim||"")
+      +'<span class="tag '+(v.onLot?'g':'a')+'">'+(v.onLot?'ON LOT':'IN TRANSIT')+'</span></b>'
+      +'<small>'+esc([v.ext,v.drive,v.cond==="Used"&&v.miles?Number(v.miles).toLocaleString()+" mi":v.mpg?v.mpg+" mpg":""].filter(Boolean).join(" · "))+'</small>'
+      +'<small>Stock # '+esc(v.stock)+'</small>'
+      +'<div class="pr">'+(v.price!=null?fmt(v.price):"Call")+'</div>'
+      +'<div class="acts"><button data-use="'+i+'">Use in Payments</button>'+(safe?'<a target="_blank" rel="noopener" href="'+esc(safe)+'">View ↗</a>':'')+'</div></div></div>';
+  }).join("")||(failed?"":'<div class="note">No matches. Loosen a filter and search again.</div>');
+  $$("#invList [data-use]").forEach(function(b){b.onclick=function(){
+    var v=inv.items[+b.dataset.use];if(v.price==null)return;
+    D.price=String(v.price);D.state="MD";persist();refreshInputs();render();switchTab("t-pay");
+    toast("Price set: "+v.year+" "+v.model+" "+(v.trim||""));
+  }});
+  $("#invMore").style.display=inv.total>inv.items.length?"block":"none";
 }
 
 /* ---------- Settings modal ---------- */
