@@ -719,7 +719,7 @@ Object.keys(w.incentives||{}).forEach(function(k){var id=k.replace(/^\[|\]$/g,""
 start+=w.pageInfo.pageSize;pages++;
 if(start<total&&pages<4)return new Promise(function(r){setTimeout(r,400);}).then(next);});}
 next().then(function(){
-var payload="HONDADESK1:"+JSON.stringify({c:C,ts:Date.now(),total:total,items:items,inc:Object.keys(inc).map(function(k){return inc[k];})});
+var payload="HONDADESK1|"+JSON.stringify({c:C,ts:Date.now(),total:total,items:items,inc:Object.keys(inc).map(function(k){return inc[k];})});
 box.textContent="";
 var msg=document.createElement("div");msg.textContent=items.length+" "+C+" cars ready"+(total>items.length?" (of "+total+" on this search)":"")+".";msg.style.marginBottom="10px";box.appendChild(msg);
 var b=document.createElement("button");b.textContent="Copy for Honda Desk";b.style.cssText="width:100%;padding:14px;font-size:17px;font-weight:700;background:#0284C7;color:#fff;border:0;border-radius:10px";box.appendChild(b);
@@ -734,9 +734,10 @@ function bmCode(){return "javascript:("+bm.toString().replace(/\s+/g," ")+")()"}
 function snapGet(){return load(KSN)||{}}
 function importSnap(text){
   text=String(text||"").replace(/[\u200B-\u200D\u2060\uFEFF]/g,"").trim();
-  var at=text.indexOf("HONDADESK1:");
+  var pm=/hondadesk1[:|]/i.exec(text),at=pm?pm.index:-1;
   if(at<0)throw new Error("No Honda Desk data in the clipboard (found "+text.length+" characters"+(text?', starting "'+text.slice(0,25)+'"':"")+"). Run the bookmark on the store page, tap Copy, then try again.");
-  var body=text.slice(at+11),d;
+  var body=text.slice(at+pm[0].length),d;
+  if(/^\s*%7B/i.test(body)){try{body=decodeURIComponent(body)}catch(e0){body=unescape(body)}}
   try{d=JSON.parse(body)}catch(e1){
     try{d=JSON.parse(body.slice(0,body.lastIndexOf("}")+1))}catch(e2){
       try{d=JSON.parse(body.replace(/[\u201C\u201D]/g,'"').replace(/[\u2018\u2019]/g,"'"))}catch(e3){
