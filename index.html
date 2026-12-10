@@ -172,6 +172,15 @@ table.mx{width:100%;border-collapse:separate;border-spacing:4px;table-layout:fix
   </div>
 
   <div class="card" id="breakdown"></div>
+
+  <div class="card" id="offersCard">
+    <h2>Current Honda Offers</h2>
+    <label class="f">Model</label>
+    <select class="in" id="offModel"></select>
+    <div id="offVeh" class="note"></div>
+    <div id="offList"></div>
+    <div class="note" id="offMeta"></div>
+  </div>
 </section>
 
 <!-- ============ TAB 2: OTD COMPARE ============ -->
@@ -320,7 +329,7 @@ RECON.forEach(function(r){DEF_SET.recon[r.id]=r.opts.map(function(o){return o[1]
 var DEF_DEAL={price:"",tradeAllow:"",payoff:"",down:"",state:"MD",sel:{r:0,c:1},
   prot:{care:false,gap:false,tire:false},customRate:6.99,
   comp:{price:"",state:"VA",freight:true,doc:DEF_SET.compDoc.VA,tags:DEF_SET.compTags,addons:0},
-  trade:{book:"",picks:{}},
+  trade:{book:"",picks:{}},veh:{label:"",ids:[],model:""},rebates:{},offersAll:false,
   ui:{model:"CR-V",cond:"new",trim:"",yMin:"",yMax:"",pMin:"",pMax:"",drive:"",lot:false,sort:""}};
 var S=merge(DEF_SET,load(KS)), D=merge(DEF_DEAL,load(KD));
 function persist(){save(KS,S);save(KD,D)}
@@ -376,8 +385,9 @@ function calcDeal(){
   var fees=num(S.dealerFee)+num(S.tags);
   var otd=price+tax+fees;
   var equity=ta-po; // negative = rolled into loan
-  var fin=Math.max(0,otd-ta+po-dn);
-  return {price:price,ta:ta,po:po,dn:dn,tax:tax,fees:fees,otd:otd,equity:equity,fin:fin};
+  var reb=0;for(var k in D.rebates)reb+=num(D.rebates[k].amt);
+  var fin=Math.max(0,otd-ta+po-dn-reb);
+  return {price:price,ta:ta,po:po,dn:dn,tax:tax,fees:fees,otd:otd,equity:equity,fin:fin,reb:reb};
 }
 function rateOf(r){return r<3?num(S.rates[r]):num(D.customRate)}
 function renderPay(){
@@ -385,7 +395,7 @@ function renderPay(){
   $("#oOTD").textContent=fmt(c.otd);
   $("#oFin").textContent=fmt(c.fin);
   var eq=c.equity>=0?"Trade equity "+fmt(c.equity):"Negative equity "+fmt(-c.equity)+" rolled in";
-  $("#oSub").textContent="Tax "+fmt(c.tax)+" · Fees "+fmt(c.fees)+(c.ta||c.po?" · "+eq:"")+(c.dn?" · Down "+fmt(c.dn):"");
+  $("#oSub").textContent="Tax "+fmt(c.tax)+" · Fees "+fmt(c.fees)+(c.ta||c.po?" · "+eq:"")+(c.dn?" · Down "+fmt(c.dn):"")+(c.reb?" · Rebates -"+fmt(c.reb):"");
   $("#taxNote").textContent=D.state==="VA"
     ?"Virginia "+S.tax.VA+"% on full price — no trade-in tax credit."
     :(D.state==="PA"?"Pennsylvania "+S.tax.PA+"% on price minus trade-in.":"Maryland "+S.tax.MD+"% excise on price minus trade-in allowance.");
@@ -613,6 +623,7 @@ function invSearch(append){
   .then(function(j){
     if(my!==inv.req)return;
     inv.items=append?inv.items.concat(j.items):j.items;inv.total=j.total;
+    inv.incMap=inv.incMap||{};(j.incentives||[]).forEach(function(o){inv.incMap[o.id]=o});
     if(!u.trim){inv.trims=j.facets.trims;inv.trimKey=u.cond+"|"+u.model}
     renderInvCtl();renderInvList();
   }).catch(function(e){
@@ -630,16 +641,84 @@ function renderInvList(failed){
     return '<div class="inv">'+img+'<div class="b"><b>'+esc(v.year)+' '+esc(v.model)+' '+esc(v.trim||"")
       +'<span class="tag '+(v.onLot?'g':'a')+'">'+(v.onLot?'ON LOT':'IN TRANSIT')+'</span></b>'
       +'<small>'+esc([v.ext,v.drive,v.cond==="Used"&&v.miles?Number(v.miles).toLocaleString()+" mi":v.mpg?v.mpg+" mpg":""].filter(Boolean).join(" · "))+'</small>'
-      +'<small>Stock # '+esc(v.stock)+'</small>'
+      +'<small>Stock # '+esc(v.stock)+(v.days!=null?' · '+v.days+' days in stock':'')+'</small>'
+      +offerLine(v)
       +'<div class="pr">'+(v.price!=null?fmt(v.price):"Call")+'</div>'
       +'<div class="acts"><button data-use="'+i+'">Use in Payments</button>'+(safe?'<a target="_blank" rel="noopener" href="'+esc(safe)+'">View ↗</a>':'')+'</div></div></div>';
   }).join("")||(failed?"":'<div class="note">No matches. Loosen a filter and search again.</div>');
   $$("#invList [data-use]").forEach(function(b){b.onclick=function(){
     var v=inv.items[+b.dataset.use];if(v.price==null)return;
-    D.price=String(v.price);D.state="MD";persist();refreshInputs();render();switchTab("t-pay");
+    D.price=String(v.price);D.state="MD";
+    D.veh={label:v.year+" "+v.model+" "+(v.trim||""),ids:v.inc||[],model:v.model};D.rebates={};D.offersAll=false;
+    if(MODELS.indexOf(v.model)>=0)D.ui.model=v.model;
+    persist();refreshInputs();render();loadOffers();switchTab("t-pay");
     toast("Price set: "+v.year+" "+v.model+" "+(v.trim||""));
   }});
   $("#invMore").style.display=inv.total>inv.items.length?"block":"none";
+}
+
+/* ---------- Honda offers (APR specials, rebates, leases) ---------- */
+var KO="hd_offers_v1",offers={list:[],ts:0,model:"",live:false};
+function offCache(){return load(KO)||{}}
+function loadOffers(){
+  var m=D.veh.model&&MODELS.indexOf(D.veh.model)>=0&&!D.offersAll?D.veh.model:D.ui.model;
+  var key=m.replace(" Hybrid","")===m?m:m; // site lists hybrids as their own model name
+  var q=new URLSearchParams({cond:"new",model:key});
+  $("#offMeta").textContent="Loading offers…";
+  fetch("api/inventory?"+q.toString()).then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error||r.status);return j})})
+  .then(function(j){
+    offers={list:j.incentives||[],ts:Date.now(),model:key,live:true};
+    var c=offCache();c[key]={ts:offers.ts,list:offers.list};save(KO,c);renderOffers();
+  }).catch(function(){
+    var c=offCache()[key];
+    offers=c?{list:c.list,ts:c.ts,model:key,live:false}:{list:[],ts:0,model:key,live:false};
+    renderOffers();
+  });
+}
+function offerLine(v){
+  if(!v.inc||!v.inc.length||!inv.incMap)return "";
+  var best=null,n=0;v.inc.forEach(function(id){var o=inv.incMap[id];if(!o||(o.to&&o.to<today()))return;n++;if(o.kind==="apr"&&(!best||o.apr<best.apr))best=o});
+  if(!n)return "";
+  return '<small style="color:var(--green)">'+(best?best.apr+'% APR / '+best.months+' mo · ':'')+n+' offer'+(n>1?'s':'')+' apply</small>';
+}
+function today(){var d=new Date();return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2)}
+function endLabel(iso){if(!iso)return "";var p=iso.split("-");return "ends "+["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][+p[1]-1]+" "+(+p[2])+", "+p[0]}
+function renderOffers(){
+  var sel=$("#offModel");
+  if(!sel.options.length){MODELS.forEach(function(m){var o=document.createElement("option");o.textContent=m;sel.appendChild(o)});
+    sel.onchange=function(){D.ui.model=sel.value;D.veh={label:"",ids:[],model:""};persist();render();loadOffers()}}
+  sel.value=D.ui.model;
+  var useVeh=D.veh.label&&!D.offersAll;
+  var list=offers.list.filter(function(o){return !o.to||o.to>=today()});
+  if(useVeh)list=list.filter(function(o){return D.veh.ids.indexOf(o.id)>=0});
+  var c=calcDeal();
+  $("#offVeh").innerHTML=D.veh.label?'Showing offers for <b>'+esc(D.veh.label)+'</b> · <a href="#" id="offToggle" style="color:var(--cyan)">'+(D.offersAll?'only this vehicle':'all '+esc(D.ui.model)+' offers')+'</a>':'Tip: tap "Use in Payments" on a vehicle in Market Links to see only the offers that apply to it.';
+  var tg=$("#offToggle");if(tg)tg.onclick=function(e){e.preventDefault();D.offersAll=!D.offersAll;persist();loadOffers();renderOffers()};
+  var order={apr:0,cash:1,lease:2,other:3};
+  list.sort(function(a,b){return (order[a.kind]-order[b.kind])||((a.apr||0)-(b.apr||0))});
+  $("#offList").innerHTML=list.length?list.map(function(o,i){
+    var h='<div class="inv" style="display:block"><b style="font-size:15px">';
+    if(o.kind==="apr"){
+      var pay=c.fin>0?pmt(c.fin,o.apr,o.months):0;
+      h+=o.apr+'% APR · '+o.months+' mo</b><small style="display:block;color:var(--mut);font-size:12px">'+esc(o.name)+' · '+endLabel(o.to)+'</small>'
+       +(c.fin>0?'<div class="pr" style="margin-top:4px">'+fmt2(pay)+'<span style="font-size:13px;color:var(--mut);font-weight:600"> /mo on this deal</span></div>':'')
+       +'<div class="acts"><button data-apr="'+i+'">Set as Tier 1 rate</button></div>';
+    }else if(o.kind==="cash"){
+      var on=!!D.rebates[o.id];
+      h+=fmt(o.cash)+' · '+esc(o.name.replace(/^Honda /,""))+'</b><small style="display:block;color:var(--mut);font-size:12px">'+(o.conditional?'Customer must qualify · ':'')+endLabel(o.to)+'</small>'
+       +'<div class="acts"><button data-reb="'+i+'" style="'+(on?'background:var(--green);color:#052e22;border-color:var(--green)':'')+'">'+(on?'✓ Applied to deal':'Apply to deal')+'</button></div>';
+    }else{
+      h+=(o.kind==="lease"?fmt(o.pay)+'/mo · '+o.months+' mo lease':esc(o.name))+'</b><small style="display:block;color:var(--mut);font-size:12px">'
+       +(o.kind==="lease"?fmt(o.due)+' due at signing · ':'')+esc(o.text).slice(0,110)+' · '+endLabel(o.to)+'</small>';
+    }
+    return h+'<div class="note" style="margin-top:6px"><a href="#" data-fine="'+i+'" style="color:var(--mut)">Fine print ▾</a><span id="fine'+i+'" style="display:none"> '+esc(o.fine||"None provided.")+'</span></div></div>';
+  }).join(""):'<div class="note">'+(offers.ts?'No active offers listed for this selection.':'No offers loaded yet.')+'</div>';
+  $$("#offList [data-apr]").forEach(function(b){b.onclick=function(){var o=list[+b.dataset.apr];S.rates[0]=o.apr;D.sel={r:0,c:D.sel.c};persist();buildMatrixRates();render();toast("Tier 1 rate set to "+o.apr+"%")}});
+  $$("#offList [data-reb]").forEach(function(b){b.onclick=function(){var o=list[+b.dataset.reb];
+    if(D.rebates[o.id])delete D.rebates[o.id];else D.rebates[o.id]={amt:o.cash,label:o.name};persist();render()}});
+  $$("#offList [data-fine]").forEach(function(a){a.onclick=function(e){e.preventDefault();var s=$("#fine"+a.dataset.fine);s.style.display=s.style.display==="none"?"inline":"none"}});
+  var age=offers.ts?new Date(offers.ts).toLocaleString([], {month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}):"";
+  $("#offMeta").textContent=(offers.live?"Live from Ourisman Frederick site · ":(offers.ts?"Offline — saved copy from ":""))+age+" · Customer qualification, tiers and fine print apply. Rebates reduce the amount financed; they do not reduce tax.";
 }
 
 /* ---------- Settings modal ---------- */
@@ -695,7 +774,7 @@ function switchTab(id){
   $$("nav button").forEach(function(b){b.classList.toggle("on",b.dataset.tab===id)});
   $("#main").scrollTop=0;
 }
-function render(){renderPay();renderCmp();renderTrade();renderMarket()}
+function render(){renderPay();renderCmp();renderTrade();renderMarket();renderOffers()}
 
 /* ---------- app icon (generated, no external files) ---------- */
 function makeIcon(){
@@ -716,7 +795,7 @@ $$("nav button").forEach(function(b){b.onclick=function(){switchTab(b.dataset.ta
 $("#btnSettings").onclick=openSettings;
 $("#btnReset").onclick=resetDeal;
 $("#modal").onclick=function(e){if(e.target===this)closeModal()};
-makeIcon();render();
+makeIcon();render();loadOffers();
 })();
 </script>
 </body>

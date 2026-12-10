@@ -47,6 +47,8 @@ module.exports = async (req, res) => {
         onLot: v.status === "live" && (v.statusInt === 1 || v.statusInt === undefined),
         img: v.images && v.images[0] ? v.images[0].uri : "",
         link: v.link ? HOST + v.link : "",
+        inc: v.incentiveIds || [],                           // ids of offers that apply to this exact vehicle
+        days: daysSince(v.inventoryDate),
       };
     });
     const f = {};
@@ -54,16 +56,43 @@ module.exports = async (req, res) => {
     const vals = (id) => ((f[id] && f[id].values) || []).map((x) => ({ v: x.value, n: x.count }));
     const rng = (id) => { const x = f[id] && f[id].values && f[id].values[0]; return x ? { min: x.min, max: x.max } : null; };
 
+    const incentives = Object.keys(w.incentives || {}).map((k) => parseOffer(k.replace(/^\[|\]$/g, ""), w.incentives[k])).filter(Boolean);
+
     res.setHeader("Cache-Control", "s-maxage=300, stale-while-revalidate=600");
     res.status(200).json({
       total: w.pageInfo.totalCount, pageSize: w.pageInfo.pageSize, start: w.pageInfo.pageStart, items,
       facets: { trims: vals("trim"), years: rng("year"), prices: rng("internetPrice"), drives: vals("normalDriveLine") },
+      incentives,
       source: url,
     });
   } catch (e) {
     res.status(502).json({ error: String(e.message || e) });
   }
 };
+
+const MON = { Jan: 0, Feb: 1, Mar: 2, Apr: 3, May: 4, Jun: 5, Jul: 6, Aug: 7, Sep: 8, Oct: 9, Nov: 10, Dec: 11 };
+function isoDate(t) { // "Jan 04, 2027" -> "2027-01-04"
+  const m = /([A-Za-z]{3})\w* (\d{1,2}), (\d{4})/.exec(t || "");
+  return m && m[1] in MON ? `${m[3]}-${String(MON[m[1]] + 1).padStart(2, "0")}-${m[2].padStart(2, "0")}` : "";
+}
+function daysSince(t) { // "09/25/2026" -> whole days
+  const m = /(\d{2})\/(\d{2})\/(\d{4})/.exec(t || "");
+  return m ? Math.max(0, Math.floor((Date.now() - Date.UTC(+m[3], +m[1] - 1, +m[2])) / 864e5)) : null;
+}
+function parseOffer(id, o) {
+  const type = o.specific && o.specific._type;
+  const txt = (o.shortTitle || "") + " " + (o.title || "");
+  const out = { id, name: o.title || "", text: o.shortTitle || "", applies: o.offerDetails || "",
+    from: isoDate(o.effectiveDate), to: isoDate(o.expirationDate), conditional: !!o.conditional,
+    fine: String(o.disclaimer || "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").slice(0, 1500) };
+  let m;
+  if (type === "FINANCE" && (m = /([\d.]+)%\s*APR for (\d+) months/i.exec(txt))) return { ...out, kind: "apr", apr: parseFloat(m[1]), months: +m[2] };
+  if (type === "LEASE" && (m = /\$([\d,]+) per month for (\d+) months\.? \$([\d,]+) due at signing/i.exec(txt)))
+    return { ...out, kind: "lease", pay: +m[1].replace(/,/g, ""), months: +m[2], due: +m[3].replace(/,/g, "") };
+  const cash = (o.specific && o.specific.cashOption) || ((m = /\$([\d,]+) offer/i.exec(txt)) ? +m[1].replace(/,/g, "") : 0);
+  if (type === "CASH" || cash) return { ...out, kind: "cash", cash };
+  return { ...out, kind: "other" };
+}
 
 // Parse one JSON value starting at index i (balanced braces, string-aware).
 function readJson(s, i) {
