@@ -121,6 +121,8 @@ table.mx{width:100%;border-collapse:separate;border-spacing:4px;table-layout:fix
 .inv .acts button{background:var(--blue);border-color:var(--cyan)}
 .tag{display:inline-block;font-size:10px;font-weight:700;border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:middle}
 .tag.g{background:rgba(16,185,129,.18);color:var(--green)}.tag.a{background:rgba(251,191,36,.18);color:var(--amber)}
+.inv.near{border:2px solid #FB923C;box-shadow:0 0 0 3px rgba(251,146,60,.18)}
+.inv.hit{border-color:#10B981}
 .cap{font-size:11px;color:var(--mut);text-align:center;margin:6px 0 0}
 </style>
 </head>
@@ -262,6 +264,36 @@ table.mx{width:100%;border-collapse:separate;border-spacing:4px;table-layout:fix
     <div id="invList"></div>
     <button class="btn alt" id="invMore" style="display:none">Load more</button>
   </div>
+  <div class="card" id="payCard">
+    <h2>Shop by Payment</h2>
+    <div class="note" style="margin:0 0 10px">Finds cars whose estimated monthly payment fits the customer's range. Uses the deal numbers below, your fees, and the New/Used, trim, year and drivetrain filters above.</div>
+    <div class="grid2">
+      <div><label class="f">Monthly payment from</label><div class="pre"><input class="in" inputmode="numeric" id="pyMin" placeholder="0"></div></div>
+      <div><label class="f">Monthly payment to</label><div class="pre"><input class="in" inputmode="numeric" id="pyMax" placeholder="any"></div></div>
+    </div>
+    <div class="grid2" style="margin-top:10px">
+      <div><label class="f">Term</label><select class="in" id="pyTerm"></select></div>
+      <div><label class="f">Show near misses within</label><div class="pre"><input class="in" inputmode="numeric" id="pyTol"></div></div>
+    </div>
+    <label class="f" style="margin-top:10px">APR</label>
+    <select class="in" id="pyApr"></select>
+    <div id="pyCustomWrap" style="display:none;margin-top:8px"><div class="pct"><input class="in" inputmode="decimal" id="pyCustom" placeholder="Custom APR"></div></div>
+    <div class="grid2" style="margin-top:10px">
+      <div><label class="f">Down payment</label><div class="pre"><input class="in" inputmode="decimal" data-deal="down" placeholder="0"></div></div>
+      <div><label class="f">Tax state</label><select class="in" id="pyState"><option value="MD">Maryland</option><option value="VA">Virginia</option><option value="PA">Pennsylvania</option></select></div>
+    </div>
+    <div class="grid2" style="margin-top:10px">
+      <div><label class="f">Trade allowance</label><div class="pre"><input class="in" inputmode="decimal" data-deal="tradeAllow" placeholder="0"></div></div>
+      <div><label class="f">Trade payoff</label><div class="pre"><input class="in" inputmode="decimal" data-deal="payoff" placeholder="0"></div></div>
+    </div>
+    <div class="chips" style="flex-direction:row;flex-wrap:wrap">
+      <button class="chip" id="pyAllChip" style="width:auto;flex:1"><span>All models</span></button>
+      <button class="chip" id="pyProtChip" style="width:auto;flex:1"><span>Include protection</span></button>
+    </div>
+    <button class="btn" id="pyGo">Find Cars in This Range</button>
+    <div class="note" id="pyMeta"></div>
+    <div id="pyList"></div>
+  </div>
   <div class="card" id="snapCard">
     <h2>Store Inventory Snapshot</h2>
     <div class="note" style="margin:0 0 8px">Works without any server. Open our inventory page in Safari, tap the "Send to Honda Desk" bookmark, then paste here. Search above uses it whenever live search is unavailable.</div>
@@ -355,7 +387,7 @@ var DEF_DEAL={price:"",tradeAllow:"",payoff:"",down:"",state:"MD",sel:{r:0,c:1},
   prot:{care:false,gap:false,tire:false},customRate:6.99,
   comp:{price:"",state:"VA",freight:true,doc:DEF_SET.compDoc.VA,tags:DEF_SET.compTags,addons:0},
   trade:{book:"",picks:{}},veh:{label:"",ids:[],model:""},rebates:{},offersAll:false,
-  ui:{model:"CR-V",cond:"new",trim:"",yMin:"",yMax:"",pMin:"",pMax:"",drive:"",lot:false,sort:""}};
+  ui:{model:"CR-V",cond:"new",trim:"",yMin:"",yMax:"",pMin:"",pMax:"",drive:"",lot:false,sort:"",pyTerm:60,pyApr:"best",pyCustom:6.99,pyMin:"",pyMax:"",pyTol:25,pyAll:true,pyProt:false}};
 var S=merge(DEF_SET,load(KS)), D=merge(DEF_DEAL,load(KD));
 function persist(){save(KS,S);save(KD,D)}
 
@@ -658,29 +690,139 @@ function invSearch(append){
     meta.textContent="Live search unavailable ("+e.message+"). Load a Store Inventory Snapshot below, or use the launcher buttons.";
   });
 }
+function invCardHtml(v,i,extra,cls,attr){
+  var safe=/^https:\/\/www\.ourismanhondaoffrederick\.com\//.test(v.link)?v.link:"";
+  var img=/^https:\/\/pictures\.dealer\.com\//.test(v.img)?'<img loading="lazy" alt="" src="'+esc(v.img)+'">':'<img alt="">';
+  return '<div class="inv '+(cls||"")+'">'+img+'<div class="b"><b>'+esc(v.year)+' '+esc(v.model)+' '+esc(v.trim||"")
+    +'<span class="tag '+(v.onLot?'g':'a')+'">'+(v.onLot?'ON LOT':'IN TRANSIT')+'</span></b>'
+    +'<small>'+esc([v.ext,v.drive,v.cond==="Used"&&v.miles?Number(v.miles).toLocaleString()+" mi":v.mpg?v.mpg+" mpg":""].filter(Boolean).join(" · "))+'</small>'
+    +'<small>Stock # '+esc(v.stock)+(v.days!=null?' · '+v.days+' days in stock':'')+'</small>'
+    +offerLine(v)
+    +'<div class="pr">'+(v.price!=null?fmt(v.price):"Call")+'</div>'+(extra||"")
+    +'<div class="acts"><button '+attr+'="'+i+'">Use in Payments</button>'+(safe?'<a target="_blank" rel="noopener" href="'+esc(safe)+'">View ↗</a>':'')+'</div></div></div>';
+}
+function useVeh(v){
+  if(!v||v.price==null)return;
+  D.price=String(v.price);
+  D.veh={label:v.year+" "+v.model+" "+(v.trim||""),ids:v.inc||[],model:v.model};D.rebates={};D.offersAll=false;
+  if(MODELS.indexOf(v.model)>=0)D.ui.model=v.model;
+  persist();refreshInputs();render();loadOffers();switchTab("t-pay");
+  toast("Price set: "+v.year+" "+v.model+" "+(v.trim||""));
+}
 function renderInvList(failed){
   var L=$("#invList"),meta=$("#invMeta"),u=D.ui;
   if(!failed)meta.textContent=(inv.snapNote||"")+inv.total+" "+u.cond+" "+u.model+(u.trim?" "+u.trim:"")+" at Ourisman Frederick"+(inv.total>inv.items.length?" · showing "+inv.items.length:"");
-  L.innerHTML=inv.items.map(function(v,i){
-    var safe=/^https:\/\/www\.ourismanhondaoffrederick\.com\//.test(v.link)?v.link:"";
-    var img=/^https:\/\/pictures\.dealer\.com\//.test(v.img)?'<img loading="lazy" alt="" src="'+esc(v.img)+'">':'<img alt="">';
-    return '<div class="inv">'+img+'<div class="b"><b>'+esc(v.year)+' '+esc(v.model)+' '+esc(v.trim||"")
-      +'<span class="tag '+(v.onLot?'g':'a')+'">'+(v.onLot?'ON LOT':'IN TRANSIT')+'</span></b>'
-      +'<small>'+esc([v.ext,v.drive,v.cond==="Used"&&v.miles?Number(v.miles).toLocaleString()+" mi":v.mpg?v.mpg+" mpg":""].filter(Boolean).join(" · "))+'</small>'
-      +'<small>Stock # '+esc(v.stock)+(v.days!=null?' · '+v.days+' days in stock':'')+'</small>'
-      +offerLine(v)
-      +'<div class="pr">'+(v.price!=null?fmt(v.price):"Call")+'</div>'
-      +'<div class="acts"><button data-use="'+i+'">Use in Payments</button>'+(safe?'<a target="_blank" rel="noopener" href="'+esc(safe)+'">View ↗</a>':'')+'</div></div></div>';
-  }).join("")||(failed?"":'<div class="note">No matches. Loosen a filter and search again.</div>');
-  $$("#invList [data-use]").forEach(function(b){b.onclick=function(){
-    var v=inv.items[+b.dataset.use];if(v.price==null)return;
-    D.price=String(v.price);D.state="MD";
-    D.veh={label:v.year+" "+v.model+" "+(v.trim||""),ids:v.inc||[],model:v.model};D.rebates={};D.offersAll=false;
-    if(MODELS.indexOf(v.model)>=0)D.ui.model=v.model;
-    persist();refreshInputs();render();loadOffers();switchTab("t-pay");
-    toast("Price set: "+v.year+" "+v.model+" "+(v.trim||""));
-  }});
+  L.innerHTML=inv.items.map(function(v,i){return invCardHtml(v,i,"","","data-use")}).join("")||(failed?"":'<div class="note">No matches. Loosen a filter and search again.</div>');
+  $$("#invList [data-use]").forEach(function(b){b.onclick=function(){useVeh(inv.items[+b.dataset.use])}});
   $("#invMore").style.display=inv.total>inv.items.length?"block":"none";
+}
+
+/* ---------- Shop by payment ---------- */
+var py={pool:null,note:""};
+function pyRate(v,term){
+  var u=D.ui,std=num(S.rates[2]);
+  if(u.pyApr==="t1")return {apr:num(S.rates[0]),src:"Tier 1"};
+  if(u.pyApr==="t2")return {apr:num(S.rates[1]),src:"Tier 2"};
+  if(u.pyApr==="std")return {apr:std,src:"Standard"};
+  if(u.pyApr==="custom")return {apr:num(u.pyCustom),src:"Custom"};
+  var best=null;
+  (v.inc||[]).forEach(function(id){var o=inv.incMap&&inv.incMap[id];
+    if(o&&o.kind==="apr"&&o.months===term&&(!o.to||o.to>=today())&&(best===null||o.apr<best.apr))best=o});
+  return best?{apr:best.apr,src:"Honda offer"}:{apr:std,src:"Standard"};
+}
+function pyCalc(v){
+  var u=D.ui,term=+u.pyTerm,r=pyRate(v,term);
+  var ta=num(D.tradeAllow),po=num(D.payoff),dn=num(D.down);
+  var tax=taxFor(D.state,v.price,ta),fees=num(S.dealerFee)+num(S.tags);
+  var fin=Math.max(0,v.price+tax+fees-ta+po-dn+(u.pyProt?protTotal():0));
+  return {pay:pmt(fin,r.apr,term),apr:r.apr,src:r.src,fin:fin,term:term};
+}
+function pyFilter(list){
+  var u=D.ui,yl=parseInt(u.yMin,10)||0,yh=parseInt(u.yMax,10)||9999;
+  return list.filter(function(v){
+    return (u.pyAll||String(v.model).toLowerCase()===u.model.toLowerCase())&&(!u.trim||v.trim===u.trim)
+      &&v.year>=yl&&v.year<=yh&&(!u.drive||v.drive===u.drive)&&(!u.lot||v.onLot)&&v.price!=null;
+  });
+}
+function pyLoad(){
+  var u=D.ui,sn=snapGet(),pack=sn[u.cond],meta=$("#pyMeta");
+  inv.incMap=inv.incMap||{};
+  if(pack&&pack.items.length){
+    Object.keys(sn.inc||{}).forEach(function(id){inv.incMap[id]=sn.inc[id]});
+    var el=Math.floor((Date.now()-pack.ts)/864e5);
+    py.pool=pyFilter(pack.items.map(function(c){c=Object.assign({},c);if(c.days!=null)c.days+=el;return c}));
+    py.note="Saved snapshot from "+new Date(pack.ts).toLocaleString([], {month:"short",day:"numeric",hour:"numeric",minute:"2-digit"});
+    pyCompute();return;
+  }
+  meta.textContent="Loading inventory…";
+  var all=[],start=0,pages=0;
+  function page(){
+    var q=new URLSearchParams({cond:u.cond});
+    if(!u.pyAll)q.set("model",u.model);if(u.trim)q.set("trim",u.trim);if(u.yMin)q.set("yMin",u.yMin);if(u.yMax)q.set("yMax",u.yMax);
+    if(u.drive)q.set("drive",u.drive);if(u.lot)q.set("lot","1");if(start)q.set("start",start);
+    return fetch("api/inventory?"+q.toString()).then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error||r.status);return j})})
+    .then(function(j){
+      all=all.concat(j.items);(j.incentives||[]).forEach(function(o){inv.incMap[o.id]=o});
+      start+=j.pageSize||24;pages++;
+      if(start<j.total&&pages<4)return page();
+    });
+  }
+  page().then(function(){py.pool=pyFilter(all);py.note="Live from the store site";pyCompute()})
+  .catch(function(e){py.pool=null;meta.textContent="Could not load inventory ("+e.message+"). Load a Store Inventory Snapshot below first, then try again."});
+}
+function pyCompute(){
+  var meta=$("#pyMeta"),L=$("#pyList");
+  if(!py.pool){return}
+  var u=D.ui,lo=num(u.pyMin),hi=num(u.pyMax)>0?num(u.pyMax):Infinity,tol=Math.max(0,num(u.pyTol));
+  var rows=[];
+  py.pool.forEach(function(v){
+    var c=pyCalc(v),st="";
+    if(c.pay>=lo&&c.pay<=hi)st="in";
+    else if(c.pay<lo&&lo-c.pay<=tol)st="near";
+    else if(c.pay>hi&&c.pay-hi<=tol)st="near";
+    if(st)rows.push({v:v,c:c,st:st,dist:c.pay<lo?lo-c.pay:(c.pay>hi?c.pay-hi:0)});
+  });
+  rows.sort(function(a,b){return (a.st===b.st?0:(a.st==="in"?-1:1))||(a.st==="in"?a.c.pay-b.c.pay:a.dist-b.dist)});
+  var nin=rows.filter(function(r){return r.st==="in"}).length,nnear=rows.length-nin;
+  meta.textContent=nin+" in range · "+nnear+" just outside (orange, within "+fmt(tol)+") · of "+py.pool.length+" cars · "+py.note
+    +" · "+u.pyTerm+" mo, "+D.state+" tax"+(num(D.down)?", "+fmt(num(D.down))+" down":"")+".";
+  py.rows=rows.slice(0,60);
+  L.innerHTML=py.rows.map(function(r,i){
+    var c=r.c,v=r.v,note="";
+    if(r.st==="near")note='<small style="color:#FB923C;font-weight:700">'+(c.pay>hi?fmt(c.pay-hi)+' over your max':fmt(lo-c.pay)+' under your min')+'</small>';
+    var extra='<div class="pr" style="font-size:21px">'+fmt(c.pay)+'<span style="font-size:12px;color:var(--mut);font-weight:600"> /mo · '+c.apr+'% · '+c.term+' mo ('+esc(c.src)+')</span></div>'+note;
+    return invCardHtml(v,i,extra,r.st==="near"?"near":"hit","data-puse");
+  }).join("")||'<div class="note">No cars in or near this range. Widen the range, change the term, or raise the near-miss amount.</div>';
+  $$("#pyList [data-puse]").forEach(function(b){b.onclick=function(){useVeh(py.rows[+b.dataset.puse].v)}});
+}
+function renderPy(){
+  var u=D.ui;
+  $("#pyAllChip").classList.toggle("on",!!u.pyAll);
+  $("#pyAllChip").firstChild.textContent=(u.pyAll?"✓ All models":"Only "+u.model);
+  $("#pyProtChip").classList.toggle("on",!!u.pyProt);
+  $("#pyProtChip").firstChild.textContent=(u.pyProt?"✓ ":"+ ")+"Include protection ("+fmt(protTotal())+")";
+  $("#pyState").value=D.state;
+  var sel=$("#pyApr"),opts=[["best","Honda offer APR when the car has one for this term, else Standard"],["t1","Tier 1 — "+S.rates[0]+"%"],["t2","Tier 2 — "+S.rates[1]+"%"],["std","Standard — "+S.rates[2]+"%"],["custom","Custom rate"]];
+  if(sel.options.length!==opts.length||sel.options[1].textContent!==opts[1][1]||sel.options[2].textContent!==opts[2][1]||sel.options[3].textContent!==opts[3][1]){
+    sel.innerHTML=opts.map(function(o){return '<option value="'+o[0]+'">'+o[1]+'</option>'}).join("");
+  }
+  sel.value=u.pyApr;$("#pyCustomWrap").style.display=u.pyApr==="custom"?"block":"none";
+  pyCompute();
+}
+function buildPy(){
+  var u=D.ui;
+  $("#pyTerm").innerHTML=[24,36,39,42,48,60,72,84].map(function(t){return '<option>'+t+'</option>'}).join("");
+  $("#pyTerm").value=u.pyTerm;$("#pyMin").value=u.pyMin;$("#pyMax").value=u.pyMax;$("#pyTol").value=u.pyTol;$("#pyCustom").value=u.pyCustom;
+  $("#pyTerm").onchange=function(){u.pyTerm=+this.value;persist();renderPy()};
+  $("#pyApr").onchange=function(){u.pyApr=this.value;persist();renderPy()};
+  $("#pyState").onchange=function(){D.state=this.value;persist();render()};
+  [["pyMin",true],["pyMax",true],["pyTol",true],["pyCustom",false]].forEach(function(f){
+    var el=$("#"+f[0]);el.oninput=function(){u[f[0]]=f[1]?el.value.replace(/[^0-9]/g,""):el.value;persist();pyCompute()};
+  });
+  $("#pyAllChip").onclick=function(){u.pyAll=!u.pyAll;persist();py.pool=null;renderPy();pyLoad()};
+  $("#pyProtChip").onclick=function(){u.pyProt=!u.pyProt;persist();renderPy()};
+  $("#pyGo").onclick=pyLoad;
+  renderPy();
 }
 
 /* ---------- Snapshot: bookmarklet + import + offline search ---------- */
@@ -926,7 +1068,7 @@ function switchTab(id){
   $$("nav button").forEach(function(b){b.classList.toggle("on",b.dataset.tab===id)});
   $("#main").scrollTop=0;
 }
-function render(){renderPay();renderCmp();renderTrade();renderMarket();renderOffers()}
+function render(){renderPay();renderCmp();renderTrade();renderMarket();renderOffers();if(window.__pyReady)renderPy()}
 
 /* ---------- app icon (generated, no external files) ---------- */
 function makeIcon(){
@@ -941,7 +1083,7 @@ function makeIcon(){
 }
 
 /* ---------- init ---------- */
-buildPay();buildCmp();buildTrade();buildMarket();buildSnap();
+buildPay();buildCmp();buildTrade();buildMarket();buildSnap();buildPy();window.__pyReady=true;
 bindInputs(document);
 $$("nav button").forEach(function(b){b.onclick=function(){switchTab(b.dataset.tab)}});
 $("#btnSettings").onclick=openSettings;
