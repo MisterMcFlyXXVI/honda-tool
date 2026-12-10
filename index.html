@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Honda Desk">
+<meta name="theme-color" content="#0F172A">
+<meta name="format-detection" content="telephone=no">
+<link rel="apple-touch-icon" id="touchIcon" href="">
+<title>Honda Desk – Frederick</title>
+<style>
+:root{
+  --bg:#0F172A;--card:#1E293B;--card2:#273449;--line:#334155;--txt:#F8FAFC;--mut:#94A3B8;
+  --blue:#0284C7;--cyan:#38BDF8;--green:#10B981;--red:#F87171;--amber:#FBBF24;
+  --sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);
+  font:15px/1.35 -apple-system,BlinkMacSystemFont,"SF Pro Text",Helvetica,Arial,sans-serif;
+  -webkit-text-size-adjust:100%;overscroll-behavior:none}
+body{display:flex;flex-direction:column}
+header{padding:calc(var(--sat) + 8px) 14px 8px;display:flex;align-items:center;gap:8px;
+  background:linear-gradient(180deg,#0B1222,var(--bg));border-bottom:1px solid var(--line)}
+header h1{font-size:17px;margin:0;flex:1;letter-spacing:.2px}
+header h1 span{color:var(--cyan)}
+.hbtn{background:var(--card);color:var(--txt);border:1px solid var(--line);border-radius:10px;
+  padding:8px 12px;font-size:14px;font-weight:600}
+.hbtn.reset{color:var(--red);border-color:#7f1d1d}
+main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:12px 12px 24px}
+.tab{display:none}.tab.on{display:block}
+nav{display:flex;background:#0B1222;border-top:1px solid var(--line);padding-bottom:var(--sab)}
+nav button{flex:1;background:none;border:0;color:var(--mut);padding:8px 2px 7px;font-size:11px;font-weight:600;
+  display:flex;flex-direction:column;align-items:center;gap:3px}
+nav button svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+nav button.on{color:var(--cyan)}
+.card{background:var(--card);border-radius:14px;padding:14px;margin-bottom:12px;border:1px solid #2b3a52}
+.card h2{margin:0 0 10px;font-size:13px;text-transform:uppercase;letter-spacing:.8px;color:var(--cyan)}
+.banner{position:sticky;top:-12px;z-index:5;display:grid;grid-template-columns:1fr 1fr;gap:10px;
+  background:linear-gradient(135deg,#075985,#0284C7);border-radius:14px;padding:14px;margin-bottom:12px;
+  box-shadow:0 6px 18px rgba(2,132,199,.25)}
+.banner div small{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.7px;opacity:.85}
+.banner div b{font-size:25px;font-variant-numeric:tabular-nums}
+.banner .sub{grid-column:1/-1;font-size:12px;opacity:.9;border-top:1px solid rgba(255,255,255,.25);padding-top:6px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+label.f{display:block;font-size:12px;color:var(--mut);margin-bottom:4px;font-weight:600}
+.in{width:100%;background:#0F172A;border:1px solid var(--line);border-radius:10px;color:var(--txt);
+  padding:11px 12px;font-size:16px;font-variant-numeric:tabular-nums;-webkit-appearance:none;appearance:none}
+.in:focus{outline:2px solid var(--cyan);border-color:transparent}
+.pre{position:relative}.pre:before{content:"$";position:absolute;left:11px;top:50%;transform:translateY(-50%);color:var(--mut);font-size:16px}
+.pre .in{padding-left:24px}
+.pct{position:relative}.pct:after{content:"%";position:absolute;right:11px;top:50%;transform:translateY(-50%);color:var(--mut)}
+.pills{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.pill{background:#0F172A;border:1px solid var(--line);color:var(--txt);border-radius:999px;padding:8px 14px;font-size:14px;font-weight:600}
+.pill.on{background:var(--blue);border-color:var(--cyan)}
+.seg{display:flex;background:#0F172A;border:1px solid var(--line);border-radius:11px;padding:3px;gap:3px}
+.seg button{flex:1;background:none;border:0;color:var(--mut);padding:9px 4px;border-radius:8px;font-size:14px;font-weight:600}
+.seg button.on{background:var(--blue);color:#fff}
+.row{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid #2b3a52;font-variant-numeric:tabular-nums}
+.row:last-child{border-bottom:0}
+.row span:first-child{color:var(--mut)}
+.row.tot{font-weight:800;font-size:17px;border-top:2px solid var(--cyan);border-bottom:0;margin-top:4px;padding-top:10px}
+.row.tot span:first-child{color:var(--txt)}
+.good{color:var(--green)}.bad{color:var(--red)}.note{font-size:12px;color:var(--mut);margin-top:8px}
+table.mx{width:100%;border-collapse:separate;border-spacing:4px;table-layout:fixed}
+.mx th{font-size:12px;color:var(--mut);font-weight:700;padding:4px 0}
+.mx th.rl{width:26%}
+.mx td.rl{vertical-align:middle}
+.mx td.rl b{display:block;font-size:11px;line-height:1.15;margin-bottom:3px}
+.mx td.rl .in{padding:6px 4px 6px 6px;font-size:14px;border-radius:8px}
+.mx td.c{background:#0F172A;border:1px solid var(--line);border-radius:9px;text-align:center;font-weight:700;
+  font-size:14px;padding:13px 0;font-variant-numeric:tabular-nums}
+.mx td.c.on{background:var(--blue);border-color:var(--cyan);box-shadow:0 0 0 2px rgba(56,189,248,.4)}
+.big{font-size:34px;font-weight:800;color:var(--cyan);font-variant-numeric:tabular-nums}
+.chips{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.chip{display:flex;justify-content:space-between;align-items:center;background:#0F172A;border:1px solid var(--line);
+  color:var(--txt);border-radius:11px;padding:11px 12px;font-size:14px;font-weight:600;text-align:left;width:100%}
+.chip.on{border-color:var(--green);background:rgba(16,185,129,.12)}
+.chip i{font-style:normal;color:var(--mut);font-weight:500}.chip.on i{color:var(--green)}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.cols .card{padding:10px;margin-bottom:0}
+.cols h2{font-size:11px}
+.cols .row{font-size:13px;padding:6px 0}
+.cols .row span:first-child{font-size:11px}
+.sumbar{border-radius:14px;padding:16px;text-align:center;margin-top:12px;font-weight:700}
+.sumbar.win{background:linear-gradient(135deg,#047857,#10B981)}
+.sumbar.lose{background:linear-gradient(135deg,#991b1b,#dc2626)}
+.sumbar .amt{font-size:36px;font-weight:800;display:block;font-variant-numeric:tabular-nums}
+.chk{margin-bottom:14px}
+.chk>b{display:block;margin-bottom:6px;font-size:14px}
+.chk .seg button{font-size:12px;padding:9px 2px;line-height:1.15}
+.chk .seg button small{display:block;font-weight:500;opacity:.85}
+.btn{display:block;width:100%;background:var(--blue);color:#fff;border:0;border-radius:12px;padding:14px;font-size:16px;font-weight:700;margin-top:10px}
+.btn.alt{background:var(--card2);border:1px solid var(--line)}
+.btn.green{background:var(--green);color:#052e22}
+.lnk{display:flex;align-items:center;justify-content:space-between;background:#0F172A;border:1px solid var(--line);
+  border-radius:12px;padding:14px;color:var(--txt);text-decoration:none;font-weight:700;margin-top:8px}
+.lnk small{display:block;color:var(--mut);font-weight:500;font-size:12px;margin-top:2px}
+.lnk:active{background:var(--card2)}.lnk b{color:var(--cyan);font-size:18px}
+.cl{display:flex;gap:6px;margin-top:8px;align-items:center}
+.cl a{flex:1;color:var(--cyan);text-decoration:none;font-weight:600;background:#0F172A;border:1px solid var(--line);border-radius:10px;padding:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.x{background:#3b1d1d;color:var(--red);border:1px solid #7f1d1d;border-radius:10px;padding:10px 13px;font-size:15px}
+.modal{position:fixed;inset:0;background:rgba(2,6,23,.75);z-index:50;display:none;align-items:flex-end}
+.modal.on{display:flex}
+.sheet{background:var(--bg);width:100%;max-height:92%;overflow-y:auto;border-radius:20px 20px 0 0;padding:16px 14px calc(var(--sab) + 20px);border-top:1px solid var(--line)}
+.sheet h3{margin:0 0 4px;font-size:18px}
+.sheet h4{margin:16px 0 8px;color:var(--cyan);font-size:12px;text-transform:uppercase;letter-spacing:.8px}
+.toast{position:fixed;left:50%;bottom:calc(var(--sab) + 80px);transform:translateX(-50%);background:#0b1222;border:1px solid var(--cyan);
+  padding:10px 16px;border-radius:999px;font-weight:600;z-index:99;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.on{opacity:1}
+.cap{font-size:11px;color:var(--mut);text-align:center;margin:6px 0 0}
+</style>
+</head>
+<body>
+<header>
+  <h1>Honda <span>Desk</span></h1>
+  <button class="hbtn" id="btnSettings" aria-label="Settings">⚙︎ Settings</button>
+  <button class="hbtn reset" id="btnReset">Reset Deal</button>
+</header>
+
+<main id="main">
+
+<!-- ============ TAB 1: PAYMENTS ============ -->
+<section class="tab on" id="t-pay">
+  <div class="banner">
+    <div><small>Out-The-Door</small><b id="oOTD">$0</b></div>
+    <div><small>Amount Financed</small><b id="oFin">$0</b></div>
+    <div class="sub" id="oSub"></div>
+  </div>
+
+  <div class="card">
+    <h2>Deal Numbers</h2>
+    <label class="f">Vehicle Selling Price</label>
+    <div class="pre"><input class="in" inputmode="decimal" data-deal="price" placeholder="0"></div>
+    <div class="grid2" style="margin-top:10px">
+      <div><label class="f">Trade-In Allowance</label><div class="pre"><input class="in" inputmode="decimal" data-deal="tradeAllow" placeholder="0"></div></div>
+      <div><label class="f">Trade-In Payoff</label><div class="pre"><input class="in" inputmode="decimal" data-deal="payoff" placeholder="0"></div></div>
+    </div>
+    <label class="f" style="margin-top:10px">Down Payment</label>
+    <div class="pre"><input class="in" inputmode="decimal" data-deal="down" placeholder="0"></div>
+    <div class="pills" id="downPills"></div>
+  </div>
+
+  <div class="card">
+    <h2>Tax State</h2>
+    <div class="seg" id="stateSeg"></div>
+    <div class="note" id="taxNote"></div>
+    <div class="grid2" style="margin-top:12px">
+      <div><label class="f">MD Dealer Processing Fee</label><div class="pre"><input class="in" inputmode="decimal" data-set="dealerFee"></div></div>
+      <div><label class="f">MD Tags / Title</label><div class="pre"><input class="in" inputmode="decimal" data-set="tags"></div></div>
+    </div>
+    <div class="note">Fee defaults save on this device.</div>
+  </div>
+
+  <div class="card">
+    <h2>Payment Matrix</h2>
+    <table class="mx" id="matrix"></table>
+    <div class="note">Tap any payment. Edit a rate right in its row.</div>
+  </div>
+
+  <div class="card" id="breakdown"></div>
+</section>
+
+<!-- ============ TAB 2: OTD COMPARE ============ -->
+<section class="tab" id="t-cmp">
+  <div class="card">
+    <h2>Inputs</h2>
+    <div class="grid2">
+      <div><label class="f">Our Selling Price</label><div class="pre"><input class="in" inputmode="decimal" data-deal="price" placeholder="0"></div></div>
+      <div><label class="f">Trade-In Allowance</label><div class="pre"><input class="in" inputmode="decimal" data-deal="tradeAllow" placeholder="0"></div></div>
+    </div>
+    <div class="grid2" style="margin-top:10px">
+      <div><label class="f">Competitor Advertised Price</label><div class="pre"><input class="in" inputmode="decimal" data-deal="comp.price" placeholder="0"></div></div>
+      <div><label class="f">Competitor State</label>
+        <select class="in" id="compState"><option>VA</option><option>PA</option><option>DC</option><option>WV</option></select></div>
+    </div>
+    <div class="note" id="compNote"></div>
+  </div>
+
+  <div class="cols">
+    <div class="card"><h2>Our Fixed Price (MD)</h2><div id="ourCol"></div></div>
+    <div class="card"><h2>Competitor Quote</h2><div id="compCol"></div></div>
+  </div>
+
+  <div class="card" style="margin-top:12px">
+    <h2>Competitor Add-Ons</h2>
+    <button class="chip" id="freightChip"><span>Re-add Freight / Destination</span><i id="freightAmt"></i></button>
+    <div class="grid2" style="margin-top:10px">
+      <div><label class="f">Doc / Processing Fee</label><div class="pre"><input class="in" inputmode="decimal" data-deal="comp.doc"></div></div>
+      <div><label class="f">Tags / Title</label><div class="pre"><input class="in" inputmode="decimal" data-deal="comp.tags"></div></div>
+    </div>
+    <label class="f" style="margin-top:10px">Mandatory Add-Ons / "Protection Pack"</label>
+    <div class="pre"><input class="in" inputmode="decimal" data-deal="comp.addons" placeholder="0"></div>
+  </div>
+
+  <div class="sumbar win" id="cmpBanner"></div>
+  <p class="cap">Net OTD = price − trade allowance + sales/excise tax + fees. Verify current rates and fees before quoting.</p>
+</section>
+
+<!-- ============ TAB 3: TRADE-IN ============ -->
+<section class="tab" id="t-trade">
+  <div class="card">
+    <h2>Starting Value</h2>
+    <label class="f">Book / Market Value (KBB, Black Book, etc.)</label>
+    <div class="pre"><input class="in" inputmode="decimal" data-deal="trade.book" placeholder="0"></div>
+  </div>
+  <div class="card"><h2>Walkaround Checklist</h2><div id="checks"></div></div>
+  <div class="card" id="tradeSummary"></div>
+</section>
+
+<!-- ============ TAB 4: MARKET LINKS ============ -->
+<section class="tab" id="t-mkt">
+  <div class="card">
+    <h2>Search Filters</h2>
+    <label class="f">Model</label>
+    <div class="pills" id="modelPills" style="margin-top:0"></div>
+    <label class="f" style="margin-top:12px">Condition</label>
+    <div class="seg" id="condSeg"><button data-v="new" class="on">New</button><button data-v="used">Used</button></div>
+  </div>
+  <div class="card"><h2>Live Launchers</h2><div id="launchers"></div>
+    <div class="note">Opens live pages in Safari. No data is scraped or stored.</div></div>
+  <div class="card">
+    <h2>My Custom Links</h2>
+    <div id="customLinks"></div>
+    <input class="in" id="clName" placeholder="Label (e.g. Our new CR-V feed)" style="margin-top:10px">
+    <input class="in" id="clUrl" inputmode="url" autocapitalize="off" autocorrect="off" placeholder="https://…" style="margin-top:8px">
+    <button class="btn alt" id="clAdd">+ Add Link</button>
+  </div>
+</section>
+
+</main>
+
+<nav>
+  <button data-tab="t-pay" class="on"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/></svg>Payments</button>
+  <button data-tab="t-cmp"><svg viewBox="0 0 24 24"><path d="M12 3v18M5 7h14M5 7l-3 7a3 3 0 0 0 6 0zM19 7l-3 7a3 3 0 0 0 6 0z"/></svg>OTD Compare</button>
+  <button data-tab="t-trade"><svg viewBox="0 0 24 24"><path d="M5 16l1.5-5a2 2 0 0 1 2-1.5h7a2 2 0 0 1 2 1.5L19 16M3 16h18v3H3zM7 19v1.5M17 19v1.5"/></svg>Trade-In</button>
+  <button data-tab="t-mkt"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-5-5"/></svg>Market Links</button>
+</nav>
+
+<div class="modal" id="modal"><div class="sheet" id="sheet"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+"use strict";
+/* ---------- storage ---------- */
+var KS="hd_settings_v1", KD="hd_deal_v1";
+function load(k){try{return JSON.parse(localStorage.getItem(k))||null}catch(e){return null}}
+function save(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+function clone(o){return JSON.parse(JSON.stringify(o))}
+function merge(def,src){ // deep-merge saved over defaults
+  if(src==null)return clone(def);
+  if(Array.isArray(def)||typeof def!=="object")return src;
+  var out={};for(var k in def)out[k]=(k in src)?merge(def[k],src[k]):clone(def[k]);
+  for(var k2 in src)if(!(k2 in def))out[k2]=src[k2];
+  return out;
+}
+
+var RECON=[
+ {id:"tires",name:"Tires (4/32\" threshold)",opts:[["Good",0],["2 Tires",450],["4 Tires",900]]},
+ {id:"keys",name:"Keys",opts:[["2 Smart Keys",0],["Only 1 Key",375]]},
+ {id:"glass",name:"Windshield & Glass",opts:[["Clean",0],["Chip Repair",100],["Crack / Replace",550]]},
+ {id:"brakes",name:"Brakes / Rotors",opts:[["Good",0],["Front or Rear Service",450]]},
+ {id:"body",name:"Body / Paint / Curb Rash",opts:[["Clean",0],["Minor Dings",300],["Major Panel / Bumper",850]]},
+ {id:"interior",name:"Interior / Odor / Smoke",opts:[["Clean",0],["Deep Detail / Ozone",250]]},
+ {id:"carfax",name:"Carfax Flags",opts:[["Clean",0],["Minor Accident",1000],["Open Recall / Multi-Owner",0]]}
+];
+var DEF_SET={
+  dealerFee:800,tags:420,
+  tax:{MD:6,VA:4.15,PA:6,DC:6,WV:6},
+  credit:{MD:true,VA:false,PA:true,DC:true,WV:true},
+  rates:[1.9,3.9,6.49],
+  freight:1350,
+  compDoc:{VA:995,PA:450,DC:150,WV:200},
+  compTags:400,
+  prot:{care:1800,gap:900,tire:750},
+  recon:{},
+  zip:"21704",radius:25,
+  storeUrl:"",
+  links:[]
+};
+RECON.forEach(function(r){DEF_SET.recon[r.id]=r.opts.map(function(o){return o[1]})});
+var DEF_DEAL={price:"",tradeAllow:"",payoff:"",down:"",state:"MD",sel:{r:0,c:1},
+  prot:{care:false,gap:false,tire:false},customRate:6.99,
+  comp:{price:"",state:"VA",freight:true,doc:DEF_SET.compDoc.VA,tags:DEF_SET.compTags,addons:0},
+  trade:{book:"",picks:{}},
+  ui:{model:"CR-V",cond:"new"}};
+var S=merge(DEF_SET,load(KS)), D=merge(DEF_DEAL,load(KD));
+function persist(){save(KS,S);save(KD,D)}
+
+/* ---------- helpers ---------- */
+function $(s,r){return (r||document).querySelector(s)}
+function $$(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))}
+function num(v){var x=parseFloat(String(v).replace(/[^0-9.\-]/g,""));return isNaN(x)?0:x}
+function fmt(x){var r=Math.round(x);return (r<0?"-":"")+"$"+Math.abs(r).toLocaleString("en-US")}
+function fmt2(x){return (x<0?"-":"")+"$"+Math.abs(x).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2})}
+function getp(o,p){return p.split(".").reduce(function(a,k){return a==null?a:a[k]},o)}
+function setp(o,p,v){var a=p.split(".");var l=a.pop();var t=a.reduce(function(x,k){return x[k]},o);t[l]=v}
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function toast(m){var t=$("#toast");t.textContent=m;t.classList.add("on");clearTimeout(toast.t);toast.t=setTimeout(function(){t.classList.remove("on")},1600)}
+function pmt(P,apr,n){if(P<=0)return 0;var r=apr/1200;return r===0?P/n:P*r/(1-Math.pow(1+r,-n))}
+
+/* ---------- tax ---------- */
+function taxFor(st,price,trade){
+  var rate=num(S.tax[st])/100;
+  var base=S.credit[st]?Math.max(0,price-trade):price;
+  return base*rate;
+}
+
+/* ---------- binding of inputs ---------- */
+function bindInputs(root){
+  $$("[data-deal]",root).forEach(function(el){
+    var p=el.getAttribute("data-deal");
+    el.value=getp(D,p)===0&&p!=="comp.addons"?"":(getp(D,p)||"");
+    if(p==="comp.addons"&&getp(D,p)===0)el.value="";
+    el.oninput=function(){setp(D,p,el.value);syncPeers(el,p);persist();render()};
+  });
+  $$("[data-set]",root).forEach(function(el){
+    var p=el.getAttribute("data-set");el.value=getp(S,p);
+    el.oninput=function(){setp(S,p,num(el.value));persist();render()};
+  });
+}
+function syncPeers(src,p){ // same deal field appears on 2 tabs
+  $$('[data-deal="'+p+'"]').forEach(function(e){if(e!==src)e.value=src.value});
+}
+function refreshInputs(){
+  $$("[data-deal]").forEach(function(el){
+    var v=getp(D,el.getAttribute("data-deal"));el.value=(v===0||v==null)?"":v;
+  });
+  $$("[data-set]").forEach(function(el){el.value=getp(S,el.getAttribute("data-set"))});
+}
+
+/* ---------- Payments ---------- */
+var TERMS=[48,60,72,84];
+function protTotal(){var t=0;["care","gap","tire"].forEach(function(k){if(D.prot[k])t+=num(S.prot[k])});return t}
+function calcDeal(){
+  var price=num(D.price),ta=num(D.tradeAllow),po=num(D.payoff),dn=num(D.down);
+  var tax=taxFor(D.state,price,ta);
+  var fees=num(S.dealerFee)+num(S.tags);
+  var otd=price+tax+fees;
+  var equity=ta-po; // negative = rolled into loan
+  var fin=Math.max(0,otd-ta+po-dn);
+  return {price:price,ta:ta,po:po,dn:dn,tax:tax,fees:fees,otd:otd,equity:equity,fin:fin};
+}
+function rateOf(r){return r<3?num(S.rates[r]):num(D.customRate)}
+function renderPay(){
+  var c=calcDeal();
+  $("#oOTD").textContent=fmt(c.otd);
+  $("#oFin").textContent=fmt(c.fin);
+  var eq=c.equity>=0?"Trade equity "+fmt(c.equity):"Negative equity "+fmt(-c.equity)+" rolled in";
+  $("#oSub").textContent="Tax "+fmt(c.tax)+" · Fees "+fmt(c.fees)+(c.ta||c.po?" · "+eq:"")+(c.dn?" · Down "+fmt(c.dn):"");
+  $("#taxNote").textContent=D.state==="VA"
+    ?"Virginia "+S.tax.VA+"% on full price — no trade-in tax credit."
+    :(D.state==="PA"?"Pennsylvania "+S.tax.PA+"% on price minus trade-in.":"Maryland "+S.tax.MD+"% excise on price minus trade-in allowance.");
+  $$("#stateSeg button").forEach(function(b){b.classList.toggle("on",b.dataset.v===D.state)});
+  $$("#downPills .pill").forEach(function(b){b.classList.toggle("on",num(D.down)===num(b.dataset.v)&&D.down!=="")});
+  // matrix cells
+  $$("#matrix td.c").forEach(function(td){
+    var r=+td.dataset.r,k=+td.dataset.c;
+    td.textContent=c.fin>0?fmt(pmt(c.fin,rateOf(r),TERMS[k])):"—";
+    td.classList.toggle("on",D.sel.r===r&&D.sel.c===k);
+  });
+  renderBreakdown(c);
+}
+function renderBreakdown(c){
+  var r=D.sel.r,k=D.sel.c,n=TERMS[k],apr=rateOf(r);
+  var names=["HFS Promo Tier 1","HFS Promo Tier 2","Standard Bank Rate","Custom Rate"];
+  var base=pmt(c.fin,apr,n),pt=protTotal(),wp=pmt(c.fin+pt,apr,n);
+  var interest=wp*n-(c.fin+pt);
+  var delta=wp-base;
+  var h='<h2>'+names[r]+' · '+n+' mo @ '+apr+'%</h2>'
+   +'<div class="big">'+(c.fin>0?fmt2(wp):"—")+'<span style="font-size:15px;color:var(--mut);font-weight:600"> /mo</span></div>'
+   +'<div class="row"><span>Amount financed</span><span>'+fmt(c.fin+pt)+'</span></div>'
+   +'<div class="row"><span>Total interest</span><span>'+fmt(interest)+'</span></div>'
+   +'<div class="row"><span>Total of payments</span><span>'+fmt(wp*n)+'</span></div>'
+   +(pt?'<div class="row"><span>Without protection</span><span>'+fmt2(base)+'</span></div>'
+        +'<div class="row"><span>Protection adds</span><span class="bad">+'+fmt2(delta)+'/mo</span></div>':'')
+   +'<div class="chips">'
+   +[["care","Honda Care"],["gap","GAP"],["tire","Tire & Wheel"]].map(function(p){
+      var pay=c.fin>0?pmt(c.fin+num(S.prot[p[0]]),apr,n)-pmt(c.fin,apr,n):0;
+      return '<button class="chip'+(D.prot[p[0]]?' on':'')+'" data-prot="'+p[0]+'"><span>'+(D.prot[p[0]]?'✓ ':'+ ')+p[1]+' '+fmt(num(S.prot[p[0]]))+'</span><i>+'+fmt2(pay)+'/mo</i></button>';
+   }).join("")+'</div>'
+   +'<div class="note">Optional. Each item shows its own monthly impact; toggled items are included above.</div>';
+  $("#breakdown").innerHTML=h;
+  $$("#breakdown [data-prot]").forEach(function(b){b.onclick=function(){D.prot[b.dataset.prot]=!D.prot[b.dataset.prot];persist();render()}});
+}
+function buildPay(){
+  [0,500,2000,3500,5000].filter(function(v){return v!==500}).forEach(function(v){
+    var b=document.createElement("button");b.className="pill";b.dataset.v=v;b.textContent=fmt(v);
+    b.onclick=function(){D.down=String(v);refreshInputs();persist();render()};
+    $("#downPills").appendChild(b);
+  });
+  ["MD","VA","PA"].forEach(function(s){
+    var b=document.createElement("button");b.dataset.v=s;
+    b.textContent={MD:"Maryland",VA:"Virginia",PA:"Pennsylvania"}[s];
+    b.onclick=function(){D.state=s;persist();render()};$("#stateSeg").appendChild(b);
+  });
+  var labels=["HFS Promo Tier 1","HFS Promo Tier 2","Standard Bank","Custom Rate"];
+  var h='<tr><th class="rl"></th>'+TERMS.map(function(t){return '<th>'+t+' mo</th>'}).join("")+'</tr>';
+  labels.forEach(function(l,r){
+    h+='<tr><td class="rl"><b>'+l+'</b><div class="pct"><input class="in" inputmode="decimal" data-rate="'+r+'"></div></td>';
+    TERMS.forEach(function(t,k){h+='<td class="c" data-r="'+r+'" data-c="'+k+'"></td>'});
+    h+='</tr>';
+  });
+  $("#matrix").innerHTML=h;
+  $$("#matrix [data-rate]").forEach(function(el){
+    var r=+el.dataset.rate;el.value=r<3?S.rates[r]:D.customRate;
+    el.oninput=function(){if(r<3)S.rates[r]=num(el.value);else D.customRate=num(el.value);persist();render()};
+  });
+  $$("#matrix td.c").forEach(function(td){td.onclick=function(){D.sel={r:+td.dataset.r,c:+td.dataset.c};persist();render();$("#breakdown").scrollIntoView({behavior:"smooth",block:"nearest"})}});
+}
+
+/* ---------- Compare ---------- */
+function renderCmp(){
+  var price=num(D.price),ta=num(D.tradeAllow),cp=num(D.comp.price),st=D.comp.state;
+  // ours
+  var otax=taxFor("MD",price,ta),ofees=num(S.dealerFee)+num(S.tags);
+  var oTot=price-ta+otax+ofees;
+  $("#ourCol").innerHTML=
+    row("Selling Price",fmt(price))+row("Trade-In",ta?"-"+fmt(ta):"$0")
+   +row("MD "+S.tax.MD+"% Excise",fmt(otax))+row("Processing Fee",fmt(num(S.dealerFee)))
+   +row("Tags / Title",fmt(num(S.tags)))+row("Total OTD",fmt(oTot),"tot");
+  // competitor
+  var cfr=D.comp.freight?num(S.freight):0;
+  var cbase=cp+cfr+num(D.comp.addons); // taxable: vehicle + freight + add-ons
+  var ctax=(S.credit[st]?Math.max(0,cbase-ta):cbase)*num(S.tax[st])/100;
+  var cfees=num(D.comp.doc)+num(D.comp.tags);
+  var cTot=cbase-ta+ctax+cfees;
+  $("#compCol").innerHTML=
+    row("Advertised",fmt(cp))+row("Freight",cfr?fmt(cfr):"$0")+row("Add-Ons",fmt(num(D.comp.addons)))
+   +row("Trade-In",ta?"-"+fmt(ta):"$0")+row(st+" "+S.tax[st]+"% Tax",fmt(ctax))
+   +row("Doc Fee",fmt(num(D.comp.doc)))+row("Tags / Title",fmt(num(D.comp.tags)))+row("Total OTD",fmt(cTot),"tot");
+  $("#compNote").textContent=st+": "+S.tax[st]+"% — "+(S.credit[st]?"trade-in tax credit applies.":"NO trade-in tax credit (tax on full price).");
+  $("#compState").value=st;
+  $("#freightChip").classList.toggle("on",!!D.comp.freight);
+  $("#freightChip").firstChild.textContent=(D.comp.freight?"✓ ":"+ ")+"Re-add Freight / Destination";
+  $("#freightAmt").textContent=fmt(num(S.freight));
+  var b=$("#cmpBanner");
+  if(!price||!cp){b.className="sumbar win";b.innerHTML='Enter both prices to compare';return}
+  var diff=cTot-oTot;
+  if(diff>=0){b.className="sumbar win";b.innerHTML='You save buying local in Frederick<span class="amt">'+fmt(diff)+'</span>';}
+  else{b.className="sumbar lose";b.innerHTML='Competitor is lower — price-match gap<span class="amt">'+fmt(-diff)+'</span>';}
+}
+function row(a,b,c){return '<div class="row'+(c?' '+c:'')+'"><span>'+a+'</span><span>'+b+'</span></div>'}
+function buildCmp(){
+  $("#compState").onchange=function(){
+    D.comp.state=this.value;D.comp.doc=S.compDoc[this.value];D.comp.tags=S.compTags;
+    refreshInputs();persist();render();
+  };
+  $("#freightChip").onclick=function(){D.comp.freight=!D.comp.freight;persist();render()};
+}
+
+/* ---------- Trade-In ---------- */
+function reconTotal(){var t=0;RECON.forEach(function(r){var i=D.trade.picks[r.id]||0;t+=num(S.recon[r.id][i])});return t}
+function buildTrade(){
+  var h="";
+  RECON.forEach(function(r){
+    h+='<div class="chk"><b>'+r.name+'</b><div class="seg" data-rc="'+r.id+'">';
+    r.opts.forEach(function(o,i){h+='<button data-i="'+i+'">'+o[0]+'<small></small></button>'});
+    h+='</div></div>';
+  });
+  $("#checks").innerHTML=h;
+  $$("#checks [data-rc]").forEach(function(seg){
+    $$("button",seg).forEach(function(b){b.onclick=function(){D.trade.picks[seg.dataset.rc]=+b.dataset.i;persist();render()}});
+  });
+}
+function renderTrade(){
+  RECON.forEach(function(r){
+    var seg=$('[data-rc="'+r.id+'"]'),sel=D.trade.picks[r.id]||0;
+    $$("button",seg).forEach(function(b,i){
+      b.classList.toggle("on",i===sel);
+      var v=num(S.recon[r.id][i]);$("small",b).textContent=v?"-"+fmt(v):"$0";
+    });
+  });
+  var book=num(D.trade.book),rec=reconTotal(),est=Math.max(0,book-rec);
+  var flags=RECON.filter(function(r){return (D.trade.picks[r.id]||0)>0});
+  var h='<h2>Walkaround Condition Summary</h2>';
+  if(flags.length){
+    flags.forEach(function(r){var i=D.trade.picks[r.id];h+=row(r.name.replace(/ \(.*\)/,""),r.opts[i][0]+" · -"+fmt(num(S.recon[r.id][i])))});
+  }else h+='<div class="note" style="margin:0 0 8px">No issues flagged — vehicle presents clean.</div>';
+  h+=row("Book / market value",fmt(book))+row("Est. reconditioning","-"+fmt(rec))+row("Est. Trade Value",fmt(est),"tot");
+  h+='<button class="btn green" id="sendTrade">Send Trade Value to Payment Tab</button>'
+    +'<div class="note">Planning estimate to set expectations — not a formal appraisal or offer. Final value is set by the used-car manager after inspection.</div>';
+  $("#tradeSummary").innerHTML=h;
+  $("#sendTrade").onclick=function(){
+    D.tradeAllow=String(Math.round(est));persist();refreshInputs();render();
+    toast("Trade allowance set to "+fmt(est));switchTab("t-pay");
+  };
+}
+
+/* ---------- Market ---------- */
+var MODELS=["CR-V","CR-V Hybrid","Civic","Civic Hybrid","Accord","HR-V","Pilot","Passport","Odyssey","Ridgeline","Prelude"];
+function slug(m,sep){return m.replace(/ Hybrid/,"").replace(/-/,sep).toLowerCase()}
+function urls(){
+  var m=D.ui.model,hy=/Hybrid/.test(m),nw=D.ui.cond==="new",zip=S.zip,rad=S.radius;
+  var base=m.replace(/ Hybrid/,"");
+  var cars="https://www.cars.com/shopping/results/?stock_type="+(nw?"new":"used")
+    +"&makes[]=honda&models[]=honda-"+slug(base,"_").replace("-","_")+"&maximum_distance="+rad+"&zip="+zip
+    +(hy?"&fuel_slugs[]=hybrid":"");
+  var at="https://www.autotrader.com/cars-for-sale/"+(nw?"new-cars":"used-cars")+"/honda/"+slug(base,"-")
+    +"/frederick-md?zip="+zip+"&searchRadius="+rad+(hy?"&fuelTypeGroup=HYB":"");
+  var q=encodeURIComponent("Ourisman Honda of Frederick "+(nw?"new ":"used ")+"Honda "+m+" inventory");
+  var store=S.storeUrl?S.storeUrl.replace(/\{model\}/g,encodeURIComponent(m)).replace(/\{cond\}/g,nw?"new":"used")
+    :"https://www.google.com/search?q="+q;
+  return {store:store,cars:cars,at:at,
+    offers:"https://automobiles.honda.com/tools/current-offers",
+    kbb:"https://www.kbb.com/instant-cash-offer/",
+    edm:"https://www.edmunds.com/appraisal/"};
+}
+function renderMarket(){
+  $$("#modelPills .pill").forEach(function(p){p.classList.toggle("on",p.dataset.m===D.ui.model)});
+  $$("#condSeg button").forEach(function(b){b.classList.toggle("on",b.dataset.v===D.ui.cond)});
+  var u=urls(),m=D.ui.model,c=D.ui.cond==="new"?"New":"Used";
+  function L(t,s,h){return '<a class="lnk" target="_blank" rel="noopener" href="'+esc(h)+'"><span>'+t+'<small>'+s+'</small></span><b>↗</b></a>'}
+  $("#launchers").innerHTML=
+    L("Ourisman Honda of Frederick","Live "+c+" "+m+" inventory"+(S.storeUrl?"":" (search — paste exact URL in Settings)"),u.store)
+   +L("Honda Current Offers & HFS APR Specials","automobiles.honda.com offers",u.offers)
+   +L("Cars.com · "+S.radius+" mi of "+S.zip,c+" "+m+" live market",u.cars)
+   +L("AutoTrader · "+S.radius+" mi of "+S.zip,c+" "+m+" live market",u.at)
+   +L("KBB Instant Cash Offer","Customer trade value",u.kbb)
+   +L("Edmunds Appraisal","Second opinion on trade",u.edm);
+  $("#customLinks").innerHTML=S.links.length?S.links.map(function(l,i){
+    return '<div class="cl"><a target="_blank" rel="noopener" href="'+esc(l.url)+'">'+esc(l.name)+'</a><button class="x" data-del="'+i+'">✕</button></div>';
+  }).join(""):'<div class="note" style="margin:0">Paste exact inventory-feed or competitor URLs here. Use {model} in a URL to insert the selected model.</div>';
+  $$("#customLinks a").forEach(function(a,i){a.href=S.links[i].url.replace(/\{model\}/g,encodeURIComponent(D.ui.model))});
+  $$("#customLinks [data-del]").forEach(function(b){b.onclick=function(){S.links.splice(+b.dataset.del,1);persist();render()}});
+}
+function buildMarket(){
+  MODELS.forEach(function(m){
+    var b=document.createElement("button");b.className="pill";b.dataset.m=m;b.textContent=m;
+    b.onclick=function(){D.ui.model=m;persist();render()};$("#modelPills").appendChild(b);
+  });
+  $$("#condSeg button").forEach(function(b){b.onclick=function(){D.ui.cond=b.dataset.v;persist();render()}});
+  $("#clAdd").onclick=function(){
+    var n=$("#clName").value.trim(),u=$("#clUrl").value.trim();
+    if(!u){toast("Paste a URL first");return}
+    if(!/^https?:\/\//i.test(u))u="https://"+u;
+    S.links.push({name:n||u.replace(/^https?:\/\/(www\.)?/,"").slice(0,40),url:u});
+    $("#clName").value="";$("#clUrl").value="";persist();render();toast("Link saved");
+  };
+}
+
+/* ---------- Settings modal ---------- */
+function openSettings(){
+  function f(label,path,pre){return '<div><label class="f">'+label+'</label><div class="'+(pre||"pre")+'"><input class="in" inputmode="decimal" data-s="'+path+'"></div></div>'}
+  var h='<h3>Settings</h3><div class="note" style="margin:0">Saved on this device only. No customer information is stored anywhere.</div>'
+   +'<h4>Maryland Fees</h4><div class="grid2">'+f("Dealer Processing Fee","dealerFee")+f("Tags / Title","tags")+'</div>'
+   +'<h4>Tax Rates (%)</h4><div class="grid2">'
+   +["MD","VA","PA","DC","WV"].map(function(s){return f(s+" tax rate","tax."+s,"pct")}).join("")+'</div>'
+   +'<h4>Trade-In Tax Credit</h4><div class="chips" style="margin-top:0">'
+   +["MD","VA","PA","DC","WV"].map(function(s){return '<button class="chip'+(S.credit[s]?' on':'')+'" data-cr="'+s+'"><span>'+s+' gives trade-in credit</span><i>'+(S.credit[s]?'Yes':'No')+'</i></button>'}).join("")+'</div>'
+   +'<h4>Competitor Defaults</h4><div class="grid2">'
+   +f("Freight / Destination","freight")+f("Default Tags / Title","compTags")
+   +["VA","PA","DC","WV"].map(function(s){return f(s+" doc fee","compDoc."+s)}).join("")+'</div>'
+   +'<div class="note">Doc fee and tax defaults are placeholders — confirm current figures.</div>'
+   +'<h4>Protection Prices</h4><div class="grid2">'+f("Honda Care","prot.care")+f("GAP","prot.gap")+f("Tire & Wheel","prot.tire")+'</div>'
+   +'<h4>Reconditioning Deductions</h4><div class="grid2">'
+   +RECON.map(function(r){return r.opts.map(function(o,i){return i===0&&r.id!=="carfax"?"":f(r.name.replace(/ \(.*\)/,"")+" – "+o[0],"recon."+r.id+"."+i)}).join("")}).join("")+'</div>'
+   +'<h4>Market Search</h4><div class="grid2"><div><label class="f">ZIP</label><input class="in" inputmode="numeric" data-s="zip"></div>'
+   +'<div><label class="f">Radius (mi)</label><input class="in" inputmode="numeric" data-s="radius"></div></div>'
+   +'<label class="f" style="margin-top:10px">Our store inventory URL (optional)</label>'
+   +'<input class="in" data-s="storeUrl" inputmode="url" autocapitalize="off" autocorrect="off" placeholder="https://…?model={model}">'
+   +'<div class="note">Paste the exact new/used inventory URL from our site. {model} and {cond} get swapped in. Blank = web search.</div>'
+   +'<button class="btn alt" id="resetSet">Restore Default Settings</button>'
+   +'<button class="btn" id="closeSet">Done</button>';
+  $("#sheet").innerHTML=h;
+  $$("#sheet [data-s]").forEach(function(el){
+    var p=el.dataset.s,isTxt=(p==="zip"||p==="storeUrl"||p==="radius");
+    el.value=getp(S,p);
+    el.oninput=function(){setp(S,p,isTxt?el.value.trim():num(el.value));persist();refreshInputs();render()};
+  });
+  $$("#sheet [data-cr]").forEach(function(b){b.onclick=function(){S.credit[b.dataset.cr]=!S.credit[b.dataset.cr];persist();openSettings();render()}});
+  $("#closeSet").onclick=closeModal;
+  $("#resetSet").onclick=function(){var links=S.links;S=clone(DEF_SET);S.links=links;persist();openSettings();refreshInputs();buildMatrixRates();render();toast("Defaults restored")};
+  $("#modal").classList.add("on");
+}
+function closeModal(){$("#modal").classList.remove("on")}
+function buildMatrixRates(){$$("#matrix [data-rate]").forEach(function(el){var r=+el.dataset.rate;el.value=r<3?S.rates[r]:D.customRate})}
+
+/* ---------- reset deal ---------- */
+function resetDeal(){
+  var ui=D.ui;D=clone(DEF_DEAL);D.ui=ui;
+  D.comp.doc=S.compDoc.VA;D.comp.tags=S.compTags;
+  persist();refreshInputs();buildMatrixRates();$("#compState").value="VA";render();
+  $("#main").scrollTop=0;toast("Deal cleared");
+}
+
+/* ---------- tabs / render ---------- */
+function switchTab(id){
+  $$(".tab").forEach(function(t){t.classList.toggle("on",t.id===id)});
+  $$("nav button").forEach(function(b){b.classList.toggle("on",b.dataset.tab===id)});
+  $("#main").scrollTop=0;
+}
+function render(){renderPay();renderCmp();renderTrade();renderMarket()}
+
+/* ---------- app icon (generated, no external files) ---------- */
+function makeIcon(){
+  try{
+    var c=document.createElement("canvas");c.width=c.height=180;var x=c.getContext("2d");
+    var g=x.createLinearGradient(0,0,180,180);g.addColorStop(0,"#0284C7");g.addColorStop(1,"#0F172A");
+    x.fillStyle=g;x.fillRect(0,0,180,180);
+    x.fillStyle="#fff";x.font="bold 92px -apple-system,Helvetica,Arial";x.textAlign="center";x.textBaseline="middle";
+    x.fillText("H",90,86);x.fillStyle="#38BDF8";x.fillRect(46,128,88,8);
+    $("#touchIcon").href=c.toDataURL("image/png");
+  }catch(e){}
+}
+
+/* ---------- init ---------- */
+buildPay();buildCmp();buildTrade();buildMarket();
+bindInputs(document);
+$$("nav button").forEach(function(b){b.onclick=function(){switchTab(b.dataset.tab)}});
+$("#btnSettings").onclick=openSettings;
+$("#btnReset").onclick=resetDeal;
+$("#modal").onclick=function(e){if(e.target===this)closeModal()};
+makeIcon();render();
+})();
+</script>
+</body>
+</html>
