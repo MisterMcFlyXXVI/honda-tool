@@ -266,7 +266,7 @@ table.mx{width:100%;border-collapse:separate;border-spacing:4px;table-layout:fix
     <h2>Store Inventory Snapshot</h2>
     <div class="note" style="margin:0 0 8px">Works without any server. Open our inventory page in Safari, tap the "Send to Honda Desk" bookmark, then paste here. Search above uses it whenever live search is unavailable.</div>
     <div id="snapStatus" class="row" style="display:block"></div>
-    <div id="snapErr" class="note bad" style="display:none;font-size:13px"></div>
+    <div id="snapErr" style="display:none;margin:10px 0;padding:12px;border-radius:10px;background:#3b1d1d;border:1px solid #dc2626;color:#fecaca;font-size:14px;font-weight:600;line-height:1.35"></div>
     <button class="btn green" id="snapPaste">Paste Inventory from Clipboard</button>
     <div id="snapManual" style="display:none">
       <textarea class="in" id="snapText" rows="4" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Long-press here and choose Paste" style="margin-top:10px"></textarea>
@@ -798,7 +798,7 @@ function buildSnap(){
   function doImport(t){
     var er=$("#snapErr");
     try{var r=importSnap(t);er.style.display="none";renderSnap();toast(r.count+" "+r.cond+" cars loaded");$("#snapManual").style.display="none";$("#snapText").value="";invSearch(false)}
-    catch(e){er.textContent="Could not load: "+e.message;er.style.display="block";$("#snapManual").style.display="block";toast("Import failed. See the red message")}
+    catch(e){er.textContent="Could not load: "+e.message;er.style.display="block";$("#snapManual").style.display="block";try{er.scrollIntoView({block:"center",behavior:"smooth"})}catch(x){}toast(("Failed: "+e.message).slice(0,70))}
   }
   $("#snapPaste").onclick=function(){
     if(navigator.clipboard&&navigator.clipboard.readText){navigator.clipboard.readText().then(doImport,function(){$("#snapManual").style.display="block";toast("Paste into the box below")})}
