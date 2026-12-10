@@ -123,6 +123,55 @@ table.mx{width:100%;border-collapse:separate;border-spacing:4px;table-layout:fix
 .tag.g{background:rgba(16,185,129,.18);color:var(--green)}.tag.a{background:rgba(251,191,36,.18);color:var(--amber)}
 .inv.near{border:2px solid #FB923C;box-shadow:0 0 0 3px rgba(251,146,60,.18)}
 .inv.hit{border-color:#10B981}
+.inv .acts button.alt{background:var(--card2);border-color:var(--line)}
+#sheetView{position:fixed;inset:0;z-index:80;background:#0b1222;overflow:auto;display:none;-webkit-overflow-scrolling:touch}
+#sheetView.on{display:block}
+#sheetBar{position:sticky;top:0;z-index:2;display:flex;gap:8px;align-items:center;padding:calc(var(--sat) + 8px) 10px 8px;background:#0b1222;border-bottom:1px solid var(--line)}
+#sheetBar button{flex:1;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:#fff;font-size:15px;font-weight:700}
+#sheetBar button.go{background:var(--blue);border-color:var(--cyan)}
+#sheetHint{font-size:12px;color:var(--mut);padding:8px 12px 0}
+#sheetScale{margin:10px auto 30px;position:relative}
+#sheetPaper{width:739px;background:#fff;color:#0F172A;transform-origin:top left;box-shadow:0 6px 30px rgba(0,0,0,.5);font:12px/1.35 -apple-system,Helvetica,Arial,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.sh-head{background:#0F172A;color:#fff;padding:14px 18px;display:flex;justify-content:space-between;align-items:flex-end}
+.sh-head h1{margin:0;font-size:20px;letter-spacing:.3px}
+.sh-head .st{color:#38BDF8;font-size:12px;font-weight:700;margin-top:2px}
+.sh-head .rt{text-align:right;font-size:11px;color:#cbd5e1;line-height:1.4}
+.sh-top{display:grid;grid-template-columns:320px 1fr;gap:16px;margin-top:14px}
+.sh-photo{width:320px;height:240px;border-radius:10px;background:#e2e8f0;object-fit:cover;display:flex;align-items:center;justify-content:center;color:#64748b;font-size:12px;overflow:hidden}
+.sh-photo img{width:100%;height:100%;object-fit:cover}
+.sh-title{font-size:22px;font-weight:800;line-height:1.15}
+.sh-sub{color:#475569;font-size:12px;margin:4px 0 8px}
+.sh-chips span{display:inline-block;background:#e0f2fe;color:#075985;border-radius:999px;padding:2px 9px;margin:0 4px 4px 0;font-size:10.5px;font-weight:700}
+.sh-price{margin-top:6px;border:1px solid #cbd5e1;border-radius:8px;overflow:hidden}
+.sh-price div{display:flex;justify-content:space-between;padding:6px 10px;border-bottom:1px solid #e2e8f0;font-size:12px}
+.sh-price div:last-child{border-bottom:0;background:#f0f9ff;font-weight:800;font-size:13.5px}
+.sh-price small{display:block;color:#64748b;font-size:9.5px;font-weight:500}
+.sh-pay{margin-top:14px;background:linear-gradient(135deg,#075985,#0284C7);color:#fff;border-radius:10px;padding:14px 18px;display:flex;justify-content:space-between;align-items:center}
+.sh-pay .big{font-size:36px;font-weight:800;line-height:1}
+.sh-pay .big small{font-size:14px;font-weight:600}
+.sh-pay .how{font-size:11.5px;opacity:.95;margin-top:5px}
+.sh-pay .st{text-align:right;font-size:11px;line-height:1.7}
+.sh-pay .st b{font-size:13px}
+.sh-cols{display:grid;grid-template-columns:1.15fr 1fr;gap:16px;margin-top:14px}
+.sh-cols h3{margin:0 0 6px;font-size:11px;text-transform:uppercase;letter-spacing:.8px;color:#0284C7}
+.sh-tbl div{display:flex;justify-content:space-between;gap:10px;padding:4px 0;border-bottom:1px solid #e2e8f0;font-size:11.5px}
+.sh-tbl div span:first-child{color:#475569}
+.sh-tbl .sub{font-weight:800;border-top:2px solid #0284C7;border-bottom:0;margin-top:2px;padding-top:6px;font-size:12.5px}
+.sh-tbl .sub span:first-child{color:#0F172A}
+.sh-tbl .minus span:last-child{color:#047857}
+.sh-offer{border:1px solid #e2e8f0;border-radius:8px;padding:6px 9px;margin-bottom:5px;font-size:11.5px}
+.sh-offer b{display:block}.sh-offer small{color:#64748b;font-size:10px}
+.sh-offer.on{border-color:#10B981;background:#ecfdf5}
+.sh-foot{margin-top:14px;border-top:1px solid #cbd5e1;padding-top:8px;color:#64748b;font-size:9.5px;line-height:1.4}
+@media print{
+  html,body{height:auto!important;overflow:visible!important;background:#fff!important;display:block!important}
+  body>:not(#sheetView){display:none!important}
+  #sheetView{position:static!important;display:block!important;background:#fff!important;overflow:visible!important;height:auto!important}
+  #sheetBar,#sheetHint{display:none!important}
+  #sheetScale{height:auto!important;width:auto!important;margin:0!important}
+  #sheetPaper{transform:none!important;width:auto!important;box-shadow:none!important;margin:0!important}
+  @page{size:Letter;margin:.4in}
+}
 .cap{font-size:11px;color:var(--mut);text-align:center;margin:6px 0 0}
 </style>
 </head>
@@ -339,6 +388,11 @@ table.mx{width:100%;border-collapse:separate;border-spacing:4px;table-layout:fix
   <button data-tab="t-mkt"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-5-5"/></svg>Market Links</button>
 </nav>
 
+<div id="sheetView">
+  <div id="sheetBar"><button id="shClose">Close</button><button class="go" id="shPrint">Print / Save as PDF</button></div>
+  <div id="sheetHint">Tap Print / Save as PDF. On the print screen, tap the Share icon (or pinch the preview open) and choose Save to Files or send it from there.</div>
+  <div id="sheetScale"><div id="sheetPaper"></div></div>
+</div>
 <div class="modal" id="modal"><div class="sheet" id="sheet"></div></div>
 <div class="toast" id="toast"></div>
 
@@ -378,6 +432,7 @@ var DEF_SET={
   prot:{care:1800,gap:900,tire:750},
   recon:{},
   zip:"21704",radius:25,
+  printStore:"Ourisman Honda of Frederick",printName:"",printPhone:"",
   storeNew:"https://www.ourismanhondaoffrederick.com/new-inventory/index.htm?model={model}",
   storeUsed:"https://www.ourismanhondaoffrederick.com/used-inventory/index.htm?model={model}",
   links:[]
@@ -484,8 +539,13 @@ function renderBreakdown(c){
       var pay=c.fin>0?pmt(c.fin+num(S.prot[p[0]]),apr,n)-pmt(c.fin,apr,n):0;
       return '<button class="chip'+(D.prot[p[0]]?' on':'')+'" data-prot="'+p[0]+'"><span>'+(D.prot[p[0]]?'✓ ':'+ ')+p[1]+' '+fmt(num(S.prot[p[0]]))+'</span><i>+'+fmt2(pay)+'/mo</i></button>';
    }).join("")+'</div>'
-   +'<div class="note">Optional. Each item shows its own monthly impact; toggled items are included above.</div>';
+   +'<div class="note">Optional. Each item shows its own monthly impact; toggled items are included above.</div>'
+   +'<button class="btn alt" id="printDeal">Print One-Page Worksheet (PDF)</button>';
   $("#breakdown").innerHTML=h;
+  $("#printDeal").onclick=function(){
+    var reb=0;for(var k in D.rebates)reb+=num(D.rebates[k].amt);
+    openSheet(D.veh&&D.veh.v?D.veh.v:null,n,apr,names[r],{prot:D.prot,reb:reb,price:num(D.price)});
+  };
   $$("#breakdown [data-prot]").forEach(function(b){b.onclick=function(){D.prot[b.dataset.prot]=!D.prot[b.dataset.prot];persist();render()}});
 }
 function buildPay(){
@@ -699,12 +759,12 @@ function invCardHtml(v,i,extra,cls,attr){
     +'<small>Stock # '+esc(v.stock)+(v.days!=null?' · '+v.days+' days in stock':'')+'</small>'
     +offerLine(v)
     +'<div class="pr">'+(v.price!=null?fmt(v.price):"Call")+'</div>'+(extra||"")
-    +'<div class="acts"><button '+attr+'="'+i+'">Use in Payments</button>'+(safe?'<a target="_blank" rel="noopener" href="'+esc(safe)+'">View ↗</a>':'')+'</div></div></div>';
+    +'<div class="acts"><button '+attr+'="'+i+'">Use in Payments</button>'+(attr==="data-puse"?'<button class="alt" data-print="'+i+'">Print</button>':'')+(safe?'<a target="_blank" rel="noopener" href="'+esc(safe)+'">View ↗</a>':'')+'</div></div></div>';
 }
 function useVeh(v){
   if(!v||v.price==null)return;
   D.price=String(v.price);
-  D.veh={label:v.year+" "+v.model+" "+(v.trim||""),ids:v.inc||[],model:v.model};D.rebates={};D.offersAll=false;
+  D.veh={label:v.year+" "+v.model+" "+(v.trim||""),ids:v.inc||[],model:v.model,v:Object.assign({},v)};D.rebates={};D.offersAll=false;
   if(MODELS.indexOf(v.model)>=0)D.ui.model=v.model;
   persist();refreshInputs();render();loadOffers();switchTab("t-pay");
   toast("Price set: "+v.year+" "+v.model+" "+(v.trim||""));
@@ -715,6 +775,81 @@ function renderInvList(failed){
   L.innerHTML=inv.items.map(function(v,i){return invCardHtml(v,i,"","","data-use")}).join("")||(failed?"":'<div class="note">No matches. Loosen a filter and search again.</div>');
   $$("#invList [data-use]").forEach(function(b){b.onclick=function(){useVeh(inv.items[+b.dataset.use])}});
   $("#invMore").style.display=inv.total>inv.items.length?"block":"none";
+}
+
+/* ---------- One-page printout ---------- */
+function sheetHtml(v,term,apr,src,o){
+  var price=o.price!=null?o.price:(v&&v.price!=null?v.price:num(D.price));
+  var ta=num(D.tradeAllow),po=num(D.payoff),dn=num(D.down);
+  var tax=taxFor(D.state,price,ta),dealer=num(S.dealerFee),tags=num(S.tags);
+  var otd=price+tax+dealer+tags;
+  var prot=[["care","Honda Care"],["gap","GAP"],["tire","Tire & Wheel"]].filter(function(p){return o.prot&&o.prot[p[0]]}).map(function(p){return [p[1],num(S.prot[p[0]])]});
+  var protT=prot.reduce(function(a,p){return a+p[1]},0);
+  var rebs=[];for(var k in D.rebates){if(o.reb)rebs.push([D.rebates[k].label.replace(/^Honda /,""),num(D.rebates[k].amt)])}
+  var fin=Math.max(0,otd-ta+po-dn-(o.reb||0)+protT);
+  var pay=pmt(fin,apr,term),interest=pay*term-fin;
+  var stName={MD:"Maryland",VA:"Virginia",PA:"Pennsylvania"}[D.state]||D.state;
+  var taxLbl=stName+" "+S.tax[D.state]+"% "+(S.credit[D.state]?"excise tax (price less trade)":"tax (full price)");
+  function R(a,b,c){return '<div'+(c?' class="'+c+'"':'')+'><span>'+a+'</span><span>'+b+'</span></div>'}
+  var t=R("Selling price (before processing charge)",fmt(price))+R("Dealer processing charge",fmt(dealer))+R(esc(taxLbl),fmt(tax))+R("Tags &amp; title (estimate)",fmt(tags))
+    +R("Out-the-door price",fmt(otd),"sub");
+  if(ta)t+=R("Trade-in allowance","−"+fmt(ta),"minus");
+  if(po)t+=R("Trade-in payoff","+"+fmt(po));
+  if(dn)t+=R("Down payment","−"+fmt(dn),"minus");
+  rebs.forEach(function(r){t+=R(esc(r[0]),"−"+fmt(r[1]),"minus")});
+  prot.forEach(function(p){t+=R(esc(p[0]),"+"+fmt(p[1]))});
+  t+=R("Estimated amount financed",fmt(fin),"sub");
+  // vehicle block
+  var photo='<div class="sh-photo">Vehicle photo unavailable</div>',title="Vehicle details not selected",sub="",chips="",pr="";
+  if(v){
+    if(/^https:\/\/(pictures|images)\.dealer\.com\//.test(v.img))photo='<div class="sh-photo"><img alt="" src="'+esc(v.img)+'"></div>';
+    title=esc(v.year)+" Honda "+esc(v.model)+" "+esc(v.trim||"");
+    sub=esc([v.body,v.engine].filter(Boolean).join(" · "));
+    chips=[v.cond==="Used"?"Pre-Owned":"New",v.stock?"Stock # "+v.stock:"",v.ext,v.drive,v.cond==="Used"&&v.miles?Number(v.miles).toLocaleString()+" mi":v.mpg?v.mpg+" mpg":""]
+      .filter(Boolean).map(function(c){return '<span>'+esc(c)+'</span>'}).join("");
+    if(v.msrp)pr+='<div><span>Manufacturer’s Suggested Retail Price (MSRP)</span><span>'+fmt(v.msrp)+'</span></div>';
+    pr+='<div><span>'+(v.cond==="Used"?"Our price":"Ourisman all-in price")+(v.doc?'<small>includes '+fmt(v.doc)+' dealer processing charge</small>':'')+'</span><span>'+(v.allIn!=null?fmt(v.allIn):"—")+'</span></div>';
+  }else{
+    pr='<div><span>Selling price</span><span>'+fmt(price)+'</span></div>';
+  }
+  // offers for this vehicle
+  var offs=[];
+  if(v&&v.inc&&inv.incMap)v.inc.forEach(function(id){var x=inv.incMap[id];if(x&&(!x.to||x.to>=today()))offs.push(x)});
+  var ord={apr:0,cash:1,lease:2,other:3};offs.sort(function(a,b){return (ord[a.kind]-ord[b.kind])||((a.apr||0)-(b.apr||0))});
+  var oh=offs.slice(0,8).map(function(x){
+    var on=x.kind==="apr"&&src==="Honda offer"&&x.apr===apr&&x.months===term;
+    var head=x.kind==="apr"?x.apr+"% APR · "+x.months+" months":x.kind==="cash"?fmt(x.cash)+" · "+x.name.replace(/^Honda /,""):x.kind==="lease"?fmt(x.pay)+"/mo · "+x.months+"-month lease · "+fmt(x.due)+" due":x.name;
+    var subl=(x.kind==="cash"&&x.conditional?"Customer must qualify · ":"")+endLabel(x.to)+(on?" · applied to this estimate":"");
+    return '<div class="sh-offer'+(on?' on':'')+'"><b>'+esc(head)+'</b><small>'+esc(subl)+'</small></div>';
+  }).join("")||'<div class="note" style="color:#64748b">No manufacturer offers on file for this vehicle.</div>';
+  var who=[S.printName,S.printPhone].filter(Boolean).join(" · ");
+  var today_=new Date().toLocaleDateString([], {year:"numeric",month:"long",day:"numeric"});
+  return '<div class="sh-head"><div><h1>Vehicle &amp; Payment Worksheet</h1><div class="st">'+esc(S.printStore||"")+'</div></div>'
+    +'<div class="rt">Prepared '+esc(today_)+(who?'<br>'+esc(who):'')+'</div></div>'
+    +'<div class="sh-top">'+photo+'<div><div class="sh-title">'+title+'</div><div class="sh-sub">'+sub+'</div><div class="sh-chips">'+chips+'</div><div class="sh-price">'+pr+'</div></div></div>'
+    +'<div class="sh-pay"><div><div class="big">'+fmt2(pay)+'<small> /month</small></div><div class="how">'+term+' months at '+apr+'% APR'+(src?' ('+esc(src)+')':'')+'</div></div>'
+    +'<div class="st">Amount financed <b>'+fmt(fin)+'</b><br>Total interest <b>'+fmt(interest)+'</b><br>Total of payments <b>'+fmt(pay*term)+'</b></div></div>'
+    +'<div class="sh-cols"><div><h3>How this estimate is built</h3><div class="sh-tbl">'+t+'</div></div><div><h3>Honda offers for this vehicle</h3>'+oh
+    +'<div class="note" style="color:#64748b;font-size:10px;margin-top:4px">Offers may not be combinable. Qualification, credit tier and Honda fine print apply.</div></div></div>'
+    +'<div class="sh-foot">This is an estimate for discussion only, not an offer to sell, a commitment to lend, or a credit decision. Monthly payment is calculated from the figures shown and assumes approval at the stated rate and term through Honda Financial Services or another lender; your actual rate, taxes, title and registration fees may differ. Prices, offers and availability are as of '+esc(today_)+' and subject to change or prior sale. This worksheet contains no personal customer information.</div>';
+}
+function fitSheet(){
+  var paper=$("#sheetPaper"),box=$("#sheetScale"),w=Math.min(window.innerWidth-16,739),sc=w/739;
+  paper.style.transform="scale("+sc+")";box.style.width=(739*sc)+"px";box.style.height=(paper.offsetHeight*sc)+"px";
+}
+function openSheet(v,term,apr,src,o){
+  $("#sheetPaper").innerHTML=sheetHtml(v,term,apr,src,o||{});
+  $("#sheetView").classList.add("on");$("#sheetView").scrollTop=0;fitSheet();
+  var im=$("#sheetPaper img");if(im){im.onerror=function(){im.parentNode.textContent="Vehicle photo unavailable";fitSheet()};im.onload=fitSheet}
+}
+function buildSheet(){
+  $("#shClose").onclick=function(){$("#sheetView").classList.remove("on")};
+  $("#shPrint").onclick=function(){
+    var im=$("#sheetPaper img");
+    if(im&&!im.complete){var done=false,go=function(){if(!done){done=true;window.print()}};im.onload=go;im.onerror=go;setTimeout(go,2500)}
+    else window.print();
+  };
+  window.addEventListener("resize",function(){if($("#sheetView").classList.contains("on"))fitSheet()});
 }
 
 /* ---------- Shop by payment ---------- */
@@ -794,6 +929,8 @@ function pyCompute(){
     return invCardHtml(v,i,extra,r.st==="near"?"near":"hit","data-puse");
   }).join("")||'<div class="note">No cars in or near this range. Widen the range, change the term, or raise the near-miss amount.</div>';
   $$("#pyList [data-puse]").forEach(function(b){b.onclick=function(){useVeh(py.rows[+b.dataset.puse].v)}});
+  $$("#pyList [data-print]").forEach(function(b){b.onclick=function(){var r=py.rows[+b.dataset.print];
+    openSheet(r.v,r.c.term,r.c.apr,r.c.src,{prot:D.ui.pyProt?D.prot:{},reb:0})}});
 }
 function renderPy(){
   var u=D.ui;
@@ -1031,6 +1168,10 @@ function openSettings(){
    +'<h4>Protection Prices</h4><div class="grid2">'+f("Honda Care","prot.care")+f("GAP","prot.gap")+f("Tire & Wheel","prot.tire")+'</div>'
    +'<h4>Reconditioning Deductions</h4><div class="grid2">'
    +RECON.map(function(r){return r.opts.map(function(o,i){return i===0&&r.id!=="carfax"?"":f(r.name.replace(/ \(.*\)/,"")+" – "+o[0],"recon."+r.id+"."+i)}).join("")}).join("")+'</div>'
+   +'<h4>Printout Header</h4><label class="f">Store name</label><input class="in" data-s="printStore">'
+   +'<div class="grid2" style="margin-top:10px"><div><label class="f">Your name</label><input class="in" data-s="printName" autocapitalize="words"></div>'
+   +'<div><label class="f">Your phone</label><input class="in" data-s="printPhone" inputmode="tel"></div></div>'
+   +'<div class="note">Shown at the top of the one-page worksheet. Never customer information.</div>'
    +'<h4>Market Search</h4><div class="grid2"><div><label class="f">ZIP</label><input class="in" inputmode="numeric" data-s="zip"></div>'
    +'<div><label class="f">Radius (mi)</label><input class="in" inputmode="numeric" data-s="radius"></div></div>'
    +'<label class="f" style="margin-top:10px">Store NEW inventory URL</label>'
@@ -1042,7 +1183,7 @@ function openSettings(){
    +'<button class="btn" id="closeSet">Done</button>';
   $("#sheet").innerHTML=h;
   $$("#sheet [data-s]").forEach(function(el){
-    var p=el.dataset.s,isTxt=(p==="zip"||p==="storeNew"||p==="storeUsed"||p==="radius");
+    var p=el.dataset.s,isTxt=(p==="zip"||p==="storeNew"||p==="storeUsed"||p==="radius"||p==="printStore"||p==="printName"||p==="printPhone");
     el.value=getp(S,p);
     el.oninput=function(){setp(S,p,isTxt?el.value.trim():num(el.value));persist();refreshInputs();render()};
   });
@@ -1083,7 +1224,7 @@ function makeIcon(){
 }
 
 /* ---------- init ---------- */
-buildPay();buildCmp();buildTrade();buildMarket();buildSnap();buildPy();window.__pyReady=true;
+buildPay();buildCmp();buildTrade();buildMarket();buildSnap();buildPy();buildSheet();window.__pyReady=true;
 bindInputs(document);
 $$("nav button").forEach(function(b){b.onclick=function(){switchTab(b.dataset.tab)}});
 $("#btnSettings").onclick=openSettings;
