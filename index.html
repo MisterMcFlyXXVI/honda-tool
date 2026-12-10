@@ -309,6 +309,7 @@ table.mx{width:100%;border-collapse:separate;border-spacing:4px;table-layout:fix
       <div><label class="f">Availability</label><button class="chip" id="lotChip" style="padding:11px 12px"><span>On the lot only</span></button></div>
     </div>
     <button class="btn" id="invGo">Search Our Inventory</button>
+    <button class="btn alt" id="invReset">Reset Search</button>
     <div class="note" id="invMeta">Pick a model above, then search. Price filters use the store's all-in price. Cards show the price before the processing fee, and "Use in Payments" sends that price over.</div>
     <div id="invList"></div>
     <button class="btn alt" id="invMore" style="display:none">Load more</button>
@@ -340,6 +341,7 @@ table.mx{width:100%;border-collapse:separate;border-spacing:4px;table-layout:fix
       <button class="chip" id="pyProtChip" style="width:auto;flex:1"><span>Include protection</span></button>
     </div>
     <button class="btn" id="pyGo">Find Cars in This Range</button>
+    <button class="btn alt" id="pyReset">Reset Search</button>
     <div class="note" id="pyMeta"></div>
     <div id="pyList"></div>
   </div>
@@ -353,6 +355,7 @@ table.mx{width:100%;border-collapse:separate;border-spacing:4px;table-layout:fix
       <textarea class="in" id="snapText" rows="4" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Long-press here and choose Paste" style="margin-top:10px"></textarea>
       <button class="btn alt" id="snapImport">Import Pasted Text</button>
     </div>
+    <button class="btn alt" id="snapClear">Clear Saved Inventory</button>
     <button class="btn alt" id="snapHow">Set Up the Bookmark (one time)</button>
     <div id="snapSteps" style="display:none">
       <ol style="padding-left:20px;margin:12px 0 0;line-height:1.5">
@@ -442,7 +445,7 @@ var DEF_DEAL={price:"",tradeAllow:"",payoff:"",down:"",state:"MD",sel:{r:0,c:1},
   prot:{care:false,gap:false,tire:false},customRate:6.99,
   comp:{price:"",state:"VA",freight:true,doc:DEF_SET.compDoc.VA,tags:DEF_SET.compTags,addons:0},
   trade:{book:"",picks:{}},veh:{label:"",ids:[],model:""},rebates:{},offersAll:false,
-  ui:{model:"CR-V",cond:"new",trim:"",yMin:"",yMax:"",pMin:"",pMax:"",drive:"",lot:false,sort:"",pyTerm:60,pyApr:"best",pyCustom:6.99,pyMin:"",pyMax:"",pyTol:25,pyAll:true,pyProt:false}};
+  ui:{model:"CR-V",cond:"new",trim:"",yMin:"",yMax:"",pMin:"",pMax:"",drive:"",lot:false,sort:"",pyTerm:60,pyApr:"best",pyCustom:6.99,pyMin:"",pyMax:"",pyTol:25,pyAll:true,pyProt:false,did:false}};
 var S=merge(DEF_SET,load(KS)), D=merge(DEF_DEAL,load(KD));
 function persist(){save(KS,S);save(KD,D)}
 
@@ -730,7 +733,8 @@ function renderInvCtl(){
   });
 }
 function invSearch(append){
-  var u=D.ui,q=new URLSearchParams({cond:u.cond,model:u.model});
+  var u=D.ui;if(!u.did){u.did=true;persist()}
+  var q=new URLSearchParams({cond:u.cond,model:u.model});
   if(u.trim)q.set("trim",u.trim);if(u.yMin)q.set("yMin",u.yMin);if(u.yMax)q.set("yMax",u.yMax);
   if(u.pMin)q.set("pMin",u.pMin);if(u.pMax)q.set("pMax",u.pMax);if(u.drive)q.set("drive",u.drive);
   if(u.lot)q.set("lot","1");if(u.sort)q.set("sort",u.sort);
@@ -880,6 +884,7 @@ function pyFilter(list){
   });
 }
 function pyLoad(){
+  if(!D.ui.did){D.ui.did=true;persist()}
   var u=D.ui,sn=snapGet(),pack=sn[u.cond],meta=$("#pyMeta");
   inv.incMap=inv.incMap||{};
   if(pack&&pack.items.length){
@@ -1195,6 +1200,27 @@ function openSettings(){
 function closeModal(){$("#modal").classList.remove("on")}
 function buildMatrixRates(){$$("#matrix [data-rate]").forEach(function(el){var r=+el.dataset.rate;el.value=r<3?S.rates[r]:D.customRate})}
 
+/* ---------- keep / reset last search ---------- */
+function resetSearch(){
+  var d=clone(DEF_DEAL.ui);Object.keys(d).forEach(function(k){D.ui[k]=d[k]});
+  inv.items=[];inv.total=0;inv.trims=[];inv.trimKey="";inv.snapNote="";py.pool=null;py.rows=[];
+  persist();
+  ["yMin","yMax"].forEach(function(id){$("#"+id).value=""});
+  ["pMin","pMax"].forEach(function(id){$("#"+id).value=""});
+  $("#invSort").value="";$("#pyTerm").value=D.ui.pyTerm;$("#pyMin").value="";$("#pyMax").value="";$("#pyTol").value=D.ui.pyTol;$("#pyCustom").value=D.ui.pyCustom;
+  $("#invList").innerHTML="";$("#pyList").innerHTML="";$("#invMore").style.display="none";
+  $("#invMeta").textContent="Search cleared. Pick a model above, then search.";$("#pyMeta").textContent="";
+  renderInvCtl();render();toast("Search cleared");
+}
+function restoreSearch(){
+  // redraw the last search from the saved snapshot (no network)
+  if(!D.ui.did)return;
+  var sn=snapGet(),pack=sn[D.ui.cond];
+  if(!pack||!pack.items||!pack.items.length)return;
+  try{snapSearch(false)}catch(e){}
+  if(D.ui.pyMin||D.ui.pyMax){try{pyLoad()}catch(e){}}
+}
+
 /* ---------- reset deal ---------- */
 function resetDeal(){
   var ui=D.ui;D=clone(DEF_DEAL);D.ui=ui;
@@ -1230,7 +1256,13 @@ $$("nav button").forEach(function(b){b.onclick=function(){switchTab(b.dataset.ta
 $("#btnSettings").onclick=openSettings;
 $("#btnReset").onclick=resetDeal;
 $("#modal").onclick=function(e){if(e.target===this)closeModal()};
-makeIcon();render();loadOffers();
+$("#invReset").onclick=resetSearch;$("#pyReset").onclick=resetSearch;
+$("#snapClear").onclick=function(){
+  if(!confirm("Delete the saved inventory from this phone? You can load it again anytime with the bookmark."))return;
+  try{localStorage.removeItem(KSN)}catch(e){}
+  renderSnap();resetSearch();toast("Saved inventory cleared");
+};
+makeIcon();render();loadOffers();restoreSearch();
 })();
 </script>
 </body>
