@@ -266,9 +266,10 @@ table.mx{width:100%;border-collapse:separate;border-spacing:4px;table-layout:fix
     <h2>Store Inventory Snapshot</h2>
     <div class="note" style="margin:0 0 8px">Works without any server. Open our inventory page in Safari, tap the "Send to Honda Desk" bookmark, then paste here. Search above uses it whenever live search is unavailable.</div>
     <div id="snapStatus" class="row" style="display:block"></div>
+    <div id="snapErr" class="note bad" style="display:none;font-size:13px"></div>
     <button class="btn green" id="snapPaste">Paste Inventory from Clipboard</button>
     <div id="snapManual" style="display:none">
-      <textarea class="in" id="snapText" rows="4" placeholder="Long-press here and choose Paste" style="margin-top:10px"></textarea>
+      <textarea class="in" id="snapText" rows="4" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Long-press here and choose Paste" style="margin-top:10px"></textarea>
       <button class="btn alt" id="snapImport">Import Pasted Text</button>
     </div>
     <button class="btn alt" id="snapHow">Set Up the Bookmark (one time)</button>
@@ -697,7 +698,7 @@ function rj(t,i){var d=0,q=false,e=false;for(var j=i;j<t.length;j++){var c=t[j];
 var MON={Jan:0,Feb:1,Mar:2,Apr:3,May:4,Jun:5,Jul:6,Aug:7,Sep:8,Oct:9,Nov:10,Dec:11};
 function iso(t){var m=/([A-Za-z]{3})\w* (\d{1,2}), (\d{4})/.exec(t||"");return m&&m[1] in MON?m[3]+"-"+("0"+(MON[m[1]]+1)).slice(-2)+"-"+("0"+m[2]).slice(-2):"";}
 function days(t){var m=/(\d{2})\/(\d{2})\/(\d{4})/.exec(t||"");return m?Math.max(0,Math.floor((Date.now()-Date.UTC(+m[3],+m[1]-1,+m[2]))/864e5)):null;}
-function offer(id,o){var ty=o.specific&&o.specific._type,tx=(o.shortTitle||"")+" "+(o.title||"");var out={id:id,name:o.title||"",text:o.shortTitle||"",applies:o.offerDetails||"",from:iso(o.effectiveDate),to:iso(o.expirationDate),conditional:!!o.conditional,fine:String(o.disclaimer||"").replace(/<[^>]+>/g," ").replace(/\s+/g," ").slice(0,1500)};var m;
+function offer(id,o){var ty=o.specific&&o.specific._type,tx=(o.shortTitle||"")+" "+(o.title||"");var out={id:id,name:o.title||"",text:o.shortTitle||"",applies:o.offerDetails||"",from:iso(o.effectiveDate),to:iso(o.expirationDate),conditional:!!o.conditional,fine:String(o.disclaimer||"").replace(/<[^>]+>/g," ").replace(/\s+/g," ").slice(0,600)};var m;
 if(ty==="FINANCE"&&(m=/([\d.]+)%\s*APR for (\d+) months/i.exec(tx))){out.kind="apr";out.apr=parseFloat(m[1]);out.months=+m[2];return out;}
 if(ty==="LEASE"&&(m=/\$([\d,]+) per month for (\d+) months\.? \$([\d,]+) due at signing/i.exec(tx))){out.kind="lease";out.pay=+m[1].replace(/,/g,"");out.months=+m[2];out.due=+m[3].replace(/,/g,"");return out;}
 var cash=(o.specific&&o.specific.cashOption)||((m=/\$([\d,]+) offer/i.exec(tx))?+m[1].replace(/,/g,""):0);
@@ -732,9 +733,17 @@ function bmCode(){return "javascript:("+bm.toString().replace(/\s+/g," ")+")()"}
 
 function snapGet(){return load(KSN)||{}}
 function importSnap(text){
-  text=String(text||"").trim();
-  if(text.indexOf("HONDADESK1:")!==0)throw new Error("That is not Honda Desk inventory. Run the bookmark on the store page and tap Copy first.");
-  var d=JSON.parse(text.slice(11));
+  text=String(text||"").replace(/[\u200B-\u200D\u2060\uFEFF]/g,"").trim();
+  var at=text.indexOf("HONDADESK1:");
+  if(at<0)throw new Error("No Honda Desk data in the clipboard (found "+text.length+" characters"+(text?', starting "'+text.slice(0,25)+'"':"")+"). Run the bookmark on the store page, tap Copy, then try again.");
+  var body=text.slice(at+11),d;
+  try{d=JSON.parse(body)}catch(e1){
+    try{d=JSON.parse(body.slice(0,body.lastIndexOf("}")+1))}catch(e2){
+      try{d=JSON.parse(body.replace(/[\u201C\u201D]/g,'"').replace(/[\u2018\u2019]/g,"'"))}catch(e3){
+        throw new Error("The pasted text is cut off or was changed ("+body.length+" characters, ends with \""+body.slice(-20)+"\"). Copy again from the store page. ("+e1.message.slice(0,60)+")");
+      }
+    }
+  }
   if(d.c!=="new"&&d.c!=="used")throw new Error("Unknown inventory type");
   if(!Array.isArray(d.items)||d.items.length>600)throw new Error("Inventory list looks wrong");
   function N(x){return typeof x==="number"&&isFinite(x)?x:null}
@@ -742,13 +751,14 @@ function importSnap(text){
   var items=d.items.map(function(v){return {year:N(v.year),model:T(v.model),trim:T(v.trim),body:T(v.body),cond:T(v.cond),stock:T(v.stock),msrp:N(v.msrp),allIn:N(v.allIn),doc:N(v.doc)||0,price:N(v.price),ext:T(v.ext),drive:T(v.drive),mpg:T(v.mpg),miles:T(v.miles),onLot:!!v.onLot,img:T(v.img),link:T(v.link),inc:Array.isArray(v.inc)?v.inc.slice(0,40).map(T):[],days:N(v.days)}});
   var kinds={apr:1,cash:1,lease:1,other:1};
   var incs=(Array.isArray(d.inc)?d.inc:[]).slice(0,200).filter(function(o){return kinds[o.kind]}).map(function(o){return {id:T(o.id),kind:o.kind,name:T(o.name),text:T(o.text),applies:T(o.applies),from:T(o.from),to:T(o.to),conditional:!!o.conditional,fine:String(o.fine||"").slice(0,1500),apr:N(o.apr),months:N(o.months),cash:N(o.cash),pay:N(o.pay),due:N(o.due)}});
+  function saveStrict(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){throw new Error("Phone storage is full or blocked ("+e.name+"). Try Settings > Safari > Clear History and Website Data, or use Safari instead of private browsing.")}}
   var ts=N(d.ts)||Date.now(),sn=snapGet();sn[d.c]={ts:ts,total:N(d.total)||items.length,items:items};
-  sn.inc=sn.inc||{};incs.forEach(function(o){sn.inc[o.id]=o});save(KSN,sn);
+  sn.inc=sn.inc||{};incs.forEach(function(o){sn.inc[o.id]=o});saveStrict(KSN,sn);
   // feed the offers card (works offline too), one list per model
   var cache=offCache(),byModel={};
   items.forEach(function(v){(byModel[v.model]=byModel[v.model]||{});v.inc.forEach(function(id){if(sn.inc[id])byModel[v.model][id]=sn.inc[id]})});
   if(d.c==="new")Object.keys(byModel).forEach(function(m){cache[m]={ts:ts,list:Object.keys(byModel[m]).map(function(id){return byModel[m][id]})}});
-  save(KO,cache);
+  try{localStorage.setItem(KO,JSON.stringify(cache))}catch(e){}
   inv.incMap=inv.incMap||{};incs.forEach(function(o){inv.incMap[o.id]=o});
   return {cond:d.c,count:items.length};
 }
@@ -786,8 +796,9 @@ function buildSnap(){
     try{navigator.clipboard.writeText(ta.value).then(done,function(){document.execCommand("copy");done()})}catch(e){document.execCommand("copy");done()}
   };
   function doImport(t){
-    try{var r=importSnap(t);renderSnap();toast(r.count+" "+r.cond+" cars loaded");$("#snapManual").style.display="none";$("#snapText").value="";invSearch(false)}
-    catch(e){toast(e.message.slice(0,60));$("#snapManual").style.display="block"}
+    var er=$("#snapErr");
+    try{var r=importSnap(t);er.style.display="none";renderSnap();toast(r.count+" "+r.cond+" cars loaded");$("#snapManual").style.display="none";$("#snapText").value="";invSearch(false)}
+    catch(e){er.textContent="Could not load: "+e.message;er.style.display="block";$("#snapManual").style.display="block";toast("Import failed. See the red message")}
   }
   $("#snapPaste").onclick=function(){
     if(navigator.clipboard&&navigator.clipboard.readText){navigator.clipboard.readText().then(doImport,function(){$("#snapManual").style.display="block";toast("Paste into the box below")})}
